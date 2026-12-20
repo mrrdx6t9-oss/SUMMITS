@@ -5,6 +5,7 @@ import argparse, concurrent.futures, json, pathlib, shutil, subprocess, urllib.p
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 p=argparse.ArgumentParser()
 p.add_argument("--platform",choices=["android","windows"],required=True)
+p.add_argument("--reuse-apk",type=pathlib.Path,help="Reuse credited original photos from a verified previous build.")
 p.add_argument("--originals",action="store_true",help="Fetch original versions of existing licensed Commons photos; optional.")
 args=p.parse_args()
 out=ROOT/("apps/android/app/build/generated/offline-assets/academy" if args.platform=="android" else "apps/windows/academy-stage")
@@ -42,6 +43,20 @@ limit=92_000_000 if args.platform=="android" else 84_000_000
 per_image=12_000_000 if args.platform=="android" else 24_000_000
 films=json.loads((ROOT/"apps/offline/films.json").read_text())
 def fetch(m):
+    # The previous package contains only earlier verified, attributed originals.
+    # Reuse by fixed atlas ID and confirm JPEG signature and size.
+    if args.reuse_apk and args.reuse_apk.is_file():
+        try:
+            with zipfile.ZipFile(args.reuse_apk) as previous:
+                name="assets/academy/media/originals/"+m["id"]+".jpg"
+                info=previous.getinfo(name)
+                if info.file_size<=per_image:
+                    b=previous.read(info)
+                    if b.startswith(b"\xff\xd8\xff") and len(b)>=(out/"media"/m["path"]).stat().st_size:
+                        print("Reused verified original:",m["id"],len(b))
+                        return b
+        except (KeyError, OSError, zipfile.BadZipFile):
+            pass
     try:
         u=urllib.parse.urlparse(m["url"])
         if u.netloc!="commons.wikimedia.org" or not u.path.startswith("/wiki/File:"):return None

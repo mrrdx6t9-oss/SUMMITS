@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   android:
     runs-on: ubuntu-24.04
@@ -24,10 +25,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
+      - name: Retrieve previously verified original photographs
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: Four-Seasons-Android-preview
+          run-id: 50646547554
+          github-token: ${{ github.token }}
+          path: previous-android
       - name: Build and verify debug APK
         run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
-          python3 apps/prepare_offline_pack.py --platform android --originals
+          python3 apps/prepare_offline_pack.py --platform android --originals --reuse-apk previous-android/Four-Seasons-preview.apk
           gradle -p apps/android assembleDebug --no-daemon
           mkdir -p out/android
           cp apps/android/app/build/outputs/apk/debug/app-debug.apk out/android/Four-Seasons-preview.apk
