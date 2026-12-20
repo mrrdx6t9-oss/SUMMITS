@@ -16,6 +16,8 @@ assert.equal(validTourMessage({source:frame,origin:origin,data:{type:"summits-to
 assert.equal(validTourMessage({source:frame,origin:"null",data:{type:"summits-tour-complete",peak:"invalid"}},frame),null);
 assert.deepEqual(validTourMessage({source:frame,origin:"null",data:{type:"summits-tour-complete",peak:"Everest"}},frame),{type:"complete",peak:"Everest"});
 assert.throws(()=>createTourDocument(template,photos,"javascript:alert(1)",[]));
+assert.deepEqual(validTourMessage({source:frame,origin:"null",data:{type:"summits-terrain-request",peak:"K2",request:4}},frame),{type:"terrain",peak:"K2",request:4});
+assert.equal(validTourMessage({source:frame,origin:"null",data:{type:"summits-terrain-request",peak:"../secret",request:1}},frame),null);
 const html=createTourDocument(template,photos,origin,readJournal(storage,key));
 assert.doesNotMatch(html,/__PHOTOS__|__JOURNAL__|__PARENT_ORIGIN__|__IMAGE_ORIGIN__/);
 assert.match(html,/img-src https:\/\/preview\.example/);
@@ -28,7 +30,7 @@ class Element{
 const els=new Map(),get=id=>{if(!els.has(id))els.set(id,new Element(id));return els.get(id)};
 const messages=[],ctx=vm.createContext({Math,console,Uint8ClampedArray,devicePixelRatio:1,window:{parent:{postMessage:(d,o)=>messages.push([d,o])}},document:{getElementById:get,createElement:()=>new Element(),body:{style:{}},addEventListener(){}},matchMedia:()=>({matches:true}),ResizeObserver:class{observe(){}},requestAnimationFrame(){}});
 vm.runInContext(script,ctx);
-assert.equal(get("peakName").textContent,"Mount Everest");assert.equal(get("rail").children.length,7);
+assert.equal(get("peakName").textContent,"Mount Everest");assert.equal(get("rail").children.length,10);
 assert.equal(get("logCount").textContent,1);
 vm.runInContext("draw()",ctx);get("rail").children[4].onclick();assert.equal(get("peakName").textContent,"Denali");
 get("begin").onclick();assert.equal(get("journey").hidden,false);assert.match(get("jTitle").textContent,/Tundra/);
@@ -38,4 +40,4 @@ assert.equal(messages.length,1);assert.equal(messages[0][0].type,"summits-tour-c
 get("next").onclick();assert.equal(get("journey").hidden,true);
 get("showLog").onclick();assert.equal(get("log").hidden,false);get("closeLog").onclick();assert.equal(get("log").hidden,true);
 get("zoomIn").onclick();assert(vm.runInContext("zoom>1",ctx));get("reset").onclick();assert(vm.runInContext("zoom===1",ctx));
-console.log("Tour: 7 destinations, scoped browser journal, strict iframe messages, safe asset origins, canvas fallback, navigation and completion passed.");
+console.log("Tour: 10 destinations, scoped browser journal, strict iframe messages, safe asset origins, canvas fallback, navigation and completion passed.");

@@ -1,5 +1,6 @@
 // Local journal is a convenience, not a membership grant or certification.
-export const TOUR_PEAKS=Object.freeze(["Everest","Kangchenjunga","Mont Blanc","Kilimanjaro","Denali","Fuji","Aconcagua"]);
+export const TOUR_PEAKS=Object.freeze(["Everest","Kangchenjunga","Mont Blanc","Kilimanjaro","Denali","Fuji","Aconcagua","K2","Ben Nevis","Kosciuszko"]);
+export const terrainSlug=name=>TOUR_PEAKS.includes(name)?name.toLowerCase().replaceAll(" ","-"):null;
 const validPeak=name=>typeof name==="string"&&TOUR_PEAKS.includes(name);
 export const normalizeJournal=value=>Array.isArray(value)?[...new Set(value.filter(validPeak))]:[];
 export function tourJournalKey(memberId,profileId){
@@ -21,10 +22,11 @@ export function validTourMessage(event,source){
   if(!d||typeof d!=="object")return null;
   if(d.type==="summits-tour-close")return {type:"close"};
   if(d.type==="summits-tour-complete"&&validPeak(d.peak))return {type:"complete",peak:d.peak};
+  if(d.type==="summits-terrain-request"&&validPeak(d.peak)&&Number.isSafeInteger(d.request)&&d.request>0)return {type:"terrain",peak:d.peak,request:d.request};
   return null;
 }
 const safeJSON=value=>JSON.stringify(value).replaceAll("<","\\u003c");
-export function createTourDocument(template,photos,origin,journal){
+export function createTourDocument(template,photos,origin,journal,terrainCode="const terrainViewer={open(){},close(){}};"){
   const url=new URL(origin);
   if(!["https:","http:"].includes(url.protocol)||url.origin!==origin)throw Error("Invalid tour origin.");
   const selected=Object.fromEntries(TOUR_PEAKS.map(name=>{
@@ -32,5 +34,5 @@ export function createTourDocument(template,photos,origin,journal){
     // Credits are checked-in, trusted project metadata; no visitor-supplied HTML.
     return [name,{...item,data:new URL(item.src,origin+"/").href}];
   }));
-  return template.replace("__IMAGE_ORIGIN__",origin).replace("__PHOTOS__",()=>safeJSON(selected)).replace("__JOURNAL__",()=>safeJSON(normalizeJournal(journal))).replaceAll("__PARENT_ORIGIN__",()=>safeJSON(origin));
+  return template.replace("__IMAGE_ORIGIN__",origin).replace("__PHOTOS__",()=>safeJSON(selected)).replace("__JOURNAL__",()=>safeJSON(normalizeJournal(journal))).replace("__EMBEDDED_TERRAIN__","null").replace("__TERRAIN_CODE__",()=>terrainCode).replaceAll("__PARENT_ORIGIN__",()=>safeJSON(origin));
 }
