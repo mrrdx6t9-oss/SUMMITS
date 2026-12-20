@@ -44,7 +44,7 @@ export function useEffects(page, reduced) {
     let dead = false,
       detach;
     const start = () =>
-      import("./motion.js").then(({ attach }) => {
+      import("./smooth.js").then(({ attach }) => {
         if (!dead) detach = attach(scroller);
       });
     const id = setTimeout(start, page ? 0 : 460);
@@ -61,29 +61,6 @@ export function useEffects(page, reduced) {
         ? window.scrollTo(0, 0)
         : target.scrollIntoView();
 }
-export function Loader() {
-  const el = useRef();
-  useEffect(() => {
-    const node = el.current,
-      t = performance.now();
-    let id;
-    const count = (now) => {
-      let a = Math.min(1, (now - t) / 660);
-      node.firstChild.textContent =
-        Math.round(8849 * a).toLocaleString("en-US") + " m";
-      if (a < 1) id = requestAnimationFrame(count);
-      else node.classList.add("done");
-    };
-    id = requestAnimationFrame(count);
-    return () => cancelAnimationFrame(id);
-  }, []);
-  return (
-    <div className="loader" ref={el} aria-hidden="true">
-      <span>0 m</span>
-      <small>SUMMITS</small>
-    </div>
-  );
-}
 export function Particles({ page }) {
   const canvas = useRef(),
     cursor = useRef();
@@ -94,7 +71,7 @@ export function Particles({ page }) {
     const c = cursor.current,
       desktop = matchMedia("(pointer:fine)").matches;
     function puff(x, y, burst = false) {
-      const daddy = document.querySelector("dialog[open]") || document.body;
+      const host = document.querySelector("dialog[open]") || document.body;
       for (let i = 0; i < (burst ? [18, 3, 15, 16][page] : 1); i++) {
         const a = Math.random() * 6.28,
           r = burst ? 28 + Math.random() * 67 : 14;
@@ -102,7 +79,7 @@ export function Particles({ page }) {
         el.className = "dust d" + page + (burst ? " pop" : "");
         el.style.left = x + "px";
         el.style.top = y + "px";
-        daddy.append(el);
+        host.append(el);
         const dx = Math.sin(a) * r,
           dy = Math.cos(a) * r;
         const anim = el.animate(

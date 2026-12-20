@@ -8,7 +8,7 @@ import "@fontsource/jetbrains-mono/latin-400.css";
 import "./styles.css";
 import { pages, peaks, coordinates, smallCoordinates, sources } from "./data";
 import ridges from "./ridges.json";
-import { useEffects, wind, Particles, Loader } from "./weather";
+import { useEffects, wind, Particles } from "./weather";
 const Story = React.lazy(() =>
   import("./Story.jsx").then((m) => ({ default: m.Story })),
 );
@@ -487,7 +487,6 @@ function App() {
       {!reduced && (
         <>
           <Particles page={page} />
-          <Loader />
         </>
       )}
     </div>
