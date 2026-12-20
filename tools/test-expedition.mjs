@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {createExpeditionHandler} from "../api/expedition.js";
 import {memoryExpedition,fixtureModel} from "./expedition-test-support.mjs";
 import {divisions,checkpoints,defaultSettings,periodStats,newState,earnedBadges,revise,grade} from "../src/expedition/core.js";
-import {validateModel} from "../server/expedition-ai.js";
+import {validateModel,expeditionModel} from "../server/expedition-ai.js";
 const year=defaultSettings("2024-01-01");
 assert.equal(divisions(year)[1].days,29);
 assert.equal(divisions(defaultSettings("2025-01-01"))[1].days,28);
@@ -43,9 +43,11 @@ s=await send({action:"assessment",date:"2024-01-02",revision:r.id});a=Object.val
 s=await send({action:"submit",id:a.id,answers:["Incorrect"]});assert.equal(s.revisions[r.id].due,"2024-01-03");
 now=Date.parse("2024-01-31T12:00:00Z");
 s=await send({action:"assessment",date:"2024-01-31",checkpoint:"month-1"});a=Object.values(s.assessments).at(-1);
-s=await send({action:"submit",id:a.id,answers:["Correct","Evidence explains the concept.","Correct","Correct"]});assert.equal(earnedBadges(s)[0].grade,"platinum");
+s=await send({action:"submit",id:a.id,answers:a.questions.map(q=>q.type==="reasoning"?"Evidence explains the concept.":"Correct")});assert.equal(earnedBadges(s)[0].grade,"platinum");
 s=await send({action:"report",date:"2024-01-31",period:"month"});assert.equal(Object.keys(s.reports).length,1);
 await send({action:"assessment",date:"2024-01-31",checkpoint:"annual"},403);
 active=false;await send(null,403);
 assert.throws(()=>validateModel("questions",{questions:[]},{count:4}));
 console.log("Expedition: calendar, evidence scoring, award ladder, revisions, note cache, hidden solutions, persistence, stale-version guard, origin, reward & access restrictions passed.");
+
+let modelRequests=0;const testLesson=await fixtureModel("lesson",{topic:"Compression"});await expeditionModel({GEMINI_API_KEY:"test-only"},"lesson",{topic:"Compression"},async(_,opts)=>{modelRequests++;const payload=JSON.parse(opts.body);if(modelRequests===1){assert.ok(payload.response_format);return new Response("schema rejected",{status:400})}assert.ok(!payload.response_format);return new Response(JSON.stringify({status:"completed",steps:[{type:"model_output",content:[{type:"text",text:JSON.stringify(testLesson)}]}]}))});assert.equal(modelRequests,2);console.log("Structured-output fallback passes.");

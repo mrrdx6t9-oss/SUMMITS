@@ -30,7 +30,7 @@ export function createExpeditionHandler({env=process.env,store,trialStore,member
    if(request.method!=="POST")throw problem("Method not allowed.",405);
    if(request.headers.get("origin")!==new URL(request.url).origin)throw problem("Invalid request origin.",403);
    if(!request.headers.get("content-type")?.startsWith("application/json"))throw problem("Expected JSON.",415);
-   const raw=await request.text();if(raw.length>24000)throw problem("Request too large.",413);
+   const raw=await request.text();if(raw.length>44000)throw problem("Request too large.",413);
    let b;try{b=JSON.parse(raw)}catch{throw problem("Invalid JSON.")}if(!b||typeof b.action!=="string")throw problem("Invalid action.");
    if(b.version!==state.version)throw problem("Your journey changed elsewhere. Refresh before saving.",409);
    const priorVersion=state.version, ds=divisions(state.settings),start=ds[0].start,end=ds.at(-1).end;
@@ -49,15 +49,15 @@ export function createExpeditionHandler({env=process.env,store,trialStore,member
     const lesson=await callAI("lesson",{subject:state.settings.subject,topic,difficulty:state.settings.difficulty,previous:conceptsFrom(state.days[dayDate]||{topic:""})});state.notes[key]={...lesson,date:dayDate,topic,id:key};
    }else if(action==="assessment"){
     assertDay();let checkpoint=null,revision=null,metrics,count,topic=text(b.topic,160)||state.days[dayDate]?.topic||state.settings.subject;
-    if(b.checkpoint){checkpoint=checkpoints(state.settings).find(c=>c.id===b.checkpoint);if(!checkpoint||checkpoint.date>date||dayDate<checkpoint.date)throw problem("This checkpoint is not open yet.",403);if(checkpoint.type==="annual"&&[0,1,2,3].some(i=>!awardFor(state,"season-"+i)))throw problem("Pass every seasonal gate before the final summit.",403);metrics=["understanding","practical","retention","problem"];count=4;topic=state.settings.subject}
+    if(b.checkpoint){checkpoint=checkpoints(state.settings).find(c=>c.id===b.checkpoint);if(!checkpoint||checkpoint.date>date||dayDate<checkpoint.date)throw problem("This checkpoint is not open yet.",403);if(checkpoint.type==="annual"&&[0,1,2,3].some(i=>!awardFor(state,"season-"+i)))throw problem("Pass every seasonal gate before the final summit.",403);count=({week:4,month:8,season:12,annual:16})[checkpoint.type];metrics=Array.from({length:count},(_,i)=>["understanding","practical","retention","problem"][i%4]);topic=state.settings.subject}
     else if(b.revision){revision=state.revisions[b.revision];if(!revision||revision.due>date)throw problem("This revision is not due yet.",403);metrics=["retention"];count=1;topic=revision.concept}
     else{metrics=["understanding","practical","retention","problem"];count=4}
     const existing=Object.values(state.assessments).find(a=>!a.result&&a.checkpoint===(checkpoint?.id||null)&&a.revision===(revision?.id||null)&&a.date===dayDate&&a.topic===topic);
     if(existing)return reply();
     if(Object.keys(state.assessments).length>=900)throw problem("Assessment archive is full.",409);
     const prior=Object.values(state.assessments).filter(a=>a.result).flatMap(a=>a.result.items).filter(x=>x.score<70).slice(-12).map(x=>({concept:x.concept,score:x.score}));
-    const learned=Object.entries(state.days).filter(([d])=>d<=dayDate).sort(([a],[b])=>a.localeCompare(b)).slice(-120).flatMap(([,d])=>conceptsFrom(d)).slice(-70);
-    const questions=await callAI("questions",{subject:state.settings.subject,topic,count,metrics,difficulty:state.settings.difficulty,checkpoint:checkpoint?.name||"Daily practice",questionFormats:TYPES,weaknesses:prior,learned});
+    const learned=Object.entries(state.days).filter(([d])=>d<=dayDate).sort(([a],[b])=>a.localeCompare(b)).flatMap(([,d])=>conceptsFrom(d));const unique=[...new Set(learned)];const cumulative=checkpoint?unique.length>70?Array.from({length:70},(_,i)=>unique[Math.round(i*(unique.length-1)/69)]):unique:unique.slice(-70);
+    const questions=await callAI("questions",{subject:state.settings.subject,topic,count,metrics,difficulty:state.settings.difficulty,checkpoint:checkpoint?.name||"Daily practice",questionFormats:TYPES,weaknesses:prior,learned:cumulative});
     const a={id:randomUUID(),date:dayDate,topic,checkpoint:checkpoint?.id||null,revision:revision?.id||null,questions,threshold:state.settings.threshold};state.assessments[a.id]=a;
    }else if(action==="submit"){
     const a=state.assessments[b.id];if(!a)throw problem("Assessment not found.",404);if(a.result)return reply();
@@ -65,7 +65,7 @@ export function createExpeditionHandler({env=process.env,store,trialStore,member
     const answers=b.answers.map(x=>x.trim());const open=a.questions.flatMap((q,i)=>q.type==="multiple-choice"?[]:[{index:i,prompt:q.prompt,rubric:q.rubric,answer:answers[i]}]);
     const graded=open.length?await callAI("grade",{subject:state.settings.subject,items:open}):[];
     const items=a.questions.map((q,i)=>{const g=q.type==="multiple-choice"?{score:answers[i]===q.key?100:0,feedback:answers[i]===q.key?"Correct. "+q.rubric:"Correct answer: "+q.key+". "+q.rubric}:graded.find(x=>x.index===i);return {concept:q.concept,metric:q.metric,score:g.score,feedback:g.feedback}});
-    const score=Math.round(a.revision?items[0].score:items.reduce((n,x)=>n+x.score*(METRICS.find(m=>m[0]===x.metric)?.[2]||0),0)/90),coverage=new Set(items.map(x=>x.metric)).size;
+    const score=Math.round(a.revision?items[0].score:METRICS.slice(0,4).reduce((n,[key,,w])=>{const rows=items.filter(x=>x.metric===key);return n+(rows.length?rows.reduce((sum,x)=>sum+x.score,0)/rows.length*w:0)},0)/90),coverage=new Set(items.map(x=>x.metric)).size;
     a.result={score,passed:a.checkpoint?coverage===4&&score>=a.threshold&&items.every(x=>x.score>=Math.max(40,a.threshold-30)):score>=a.threshold,items,answers,submittedAt:now};
     if(a.revision&&state.revisions[a.revision])state.revisions[a.revision]=revise(state.revisions[a.revision],score,date,state.settings.revision);
    }else if(action==="report"){
