@@ -55,7 +55,16 @@ const sendFake=async(url,options)=>{
   assert.equal(url,"https://gmail.googleapis.com/gmail/v1/users/test.sender%40gmail.com/messages/send");
   assert.equal(options.headers.Authorization,"Bearer test-access");
   const message=Buffer.from(JSON.parse(options.body).raw,"base64url").toString("utf8");
-  const [headers,body]=message.split("\r\n\r\n");
+  const headers=message.split("\r\n\r\n")[0];
+  const boundary=headers.match(/multipart\/alternative; boundary="([^"]+)"/)[1];
+  const parts=message.split("--"+boundary);assert.equal(parts.length,4);
+  const body=parts[1].split("\r\n\r\n")[1].trim();
+  const related=parts[2].match(/multipart\/related; boundary="([^"]+)"/)[1];
+  const htmlParts=parts[2].split("--"+related);
+  const html=Buffer.from(htmlParts[1].split("\r\n\r\n")[1].trim(),"base64").toString("utf8");
+  assert.match(html,/cid:summits-mark/);assert.match(html,/Join the expedition/);assert.ok(html.includes(origin+"/?membership=invite"));assert.match(html,/owner@gmail.com/);
+  assert.match(htmlParts[2],/Content-ID: <summits-mark>/);assert.equal(Buffer.from(htmlParts[2].split("\r\n\r\n")[1].trim(),"base64").subarray(0,8).toString("hex"),"89504e470d0a1a0a");
+  assert.equal((html.match(/href=/g)||[]).length,1);assert.equal((html.match(/src=/g)||[]).length,1);
   assert.match(headers,/From: SUMMITS <test.sender@gmail.com>/);
   const text=Buffer.from(body,"base64").toString("utf8");
   assert.match(text,/owner@gmail.com has invited you/);assert.ok(text.includes(origin+"/?membership=invite"));
