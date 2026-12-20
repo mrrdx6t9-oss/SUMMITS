@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { pages } from "./data";
 import { initialPrefs, initialProgress, nextPractice, storePrefs, storeProgress } from "./learning";
 import { pebbleRequest, timeText } from "./TrialGate";
+import FourSeasons from "./FourSeasons";
 
 export function Crown() {
   return <svg className="premium-crown" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m2 6 5.4 4.8L12 3l4.6 7.8L22 6l-2.7 12H4.7L2 6ZM5 20h14v2H5z"/></svg>;
@@ -107,7 +108,7 @@ function Learning({progress,onAnswer,requestAI,available,busy,error,go,chapter})
   </div>;
 }
 
-export function Pebble({page,remaining,access,refresh,mode,setMode}) {
+export function Pebble({page,remaining,access,refresh,mode,setMode,season}) {
   const [prefs,setPrefs]=useState(initialPrefs),[progress,setProgress]=useState(initialProgress);
   const [messages,setMessages]=useState([]),[question,setQuestion]=useState("");
   const [busy,setBusy]=useState(false),[error,setError]=useState(""),[full,setFull]=useState(false);
@@ -150,6 +151,8 @@ export function Pebble({page,remaining,access,refresh,mode,setMode}) {
     busyRef.current=true;setBusy(true);setError("");
     try{
       const data=await pebbleRequest({...payload,chapter:pages[page],level:prefs.level});
+      if(payload.action==="chat" && (typeof data.answer!=="string" || !data.answer.trim()))throw new Error("Pebble returned an incomplete answer. Try again.");
+      if(payload.action==="quiz" && !data.quiz)throw new Error("Pebble did not return a quiz. Try a practice question or retry.");
       if(!alive.current)return;
       setQuota(data.requestsRemaining);
       return data;
@@ -188,7 +191,7 @@ export function Pebble({page,remaining,access,refresh,mode,setMode}) {
         <div className="pebble-panel-controls"><span className="pebble-countdown" aria-label={remaining===Infinity?"Unlimited access":"Access time remaining"}>{timeText(remaining)}</span>{mode==="chat"&&<button aria-label={full?"Restore assistant size":"Expand assistant"} onClick={()=>setFull(f=>!f)}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={full?"M4 9h5V4m6 16v-5h5M9 9 4 4m11 11 5 5":"M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"}/></svg></button>}<button aria-label="Close Pebble panel" onClick={close}>×</button></div>
       </div>
       {mode==="tour"?<div className="pebble-tour"><Crown/><h3>Guided tours are coming.</h3><p>Personalised premium tours and payment access will be added in a future release.</p><button className="pebble-primary" onClick={()=>setMode("learning")}>Explore Learning</button></div>:
-       mode==="learning"?<Learning progress={progress} onAnswer={correct=>{setProgress(p=>({...p,attempted:p.attempted+1,correct:p.correct+(correct?1:0)}));setHappy(correct)}} requestAI={requestAI} available={available} busy={busy} error={error} go={go} chapter={page}/>:
+       mode==="learning"?<FourSeasons initialSeason={season} practice={<Learning progress={progress} onAnswer={correct=>{setProgress(p=>({...p,attempted:p.attempted+1,correct:p.correct+(correct?1:0)}));setHappy(correct)}} requestAI={requestAI} available={available} busy={busy} error={error} go={go} chapter={page}/>}/>:
        <>
         <div className="pebble-chat-tools">
           <label><input type="checkbox" checked={prefs.research} disabled={busy} onChange={e=>setPrefs(p=>({...p,research:e.target.checked}))}/> Research web</label>
@@ -210,3 +213,4 @@ export function Pebble({page,remaining,access,refresh,mode,setMode}) {
     </Panel>}
   </>;
 }
+

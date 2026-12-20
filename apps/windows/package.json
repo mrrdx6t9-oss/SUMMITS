@@ -1,0 +1,12 @@
+{
+ "name":"summits-learning",
+ "productName":"SUMMITS Learning",
+ "version":"1.0.0",
+ "private":true,
+ "description":"Free offline mountain learning edition",
+ "author":"Ritam Bag",
+ "main":"main.cjs",
+ "scripts":{"build":"electron-builder --win nsis --publish never"},
+ "devDependencies":{"electron":"45.8.2","electron-builder":"26.18.0"},
+ "build":{"appId":"com.summits.learning","executableName":"SummitsLearning","directories":{"output":"release"},"files":["main.cjs","site/**/*","package.json"],"win":{"target":["nsis"],"artifactName":"SUMMITS-Learning-Setup-${version}.${ext}"},"nsis":{"oneClick":true,"perMachine":false}}
+}

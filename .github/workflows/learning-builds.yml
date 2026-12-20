@@ -1,0 +1,86 @@
+name: Offline Learning build verification
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'apps/**'
+      - 'tools/**'
+      - 'package*.json'
+      - 'vite.offline.config.js'
+      - '.github/workflows/learning-builds.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test && npm run build:offline
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: |
+          mkdir -p apps/android/app/src/main/assets
+          cp -r offline-dist/. apps/android/app/src/main/assets/
+          cd apps/android
+          gradle --no-daemon assembleDebug
+      - name: Install and launch test APK in emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: adb install -r apps/android/app/build/outputs/apk/debug/app-debug.apk && adb shell am start -W -n com.summits.learning/.MainActivity && adb shell pidof com.summits.learning
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SUMMITS-Android-test-APK
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:offline
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force apps/windows/site | Out-Null
+          Copy-Item offline-dist/* apps/windows/site -Recurse
+          npm ci --prefix apps/windows
+          npm run build --prefix apps/windows
+      - name: Install and launch Windows test installer
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem apps/windows/release -Filter '*.exe' | Select-Object -First 1
+          if (-not $installer) { throw 'Installer not found' }
+          $run = Start-Process $installer.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($run.ExitCode -ne 0) { throw "Installer exited with $($run.ExitCode)" }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Filter 'SummitsLearning.exe' -Recurse | Select-Object -First 1
+          if (-not $exe) { throw 'Installed application not found' }
+          $app = Start-Process $exe.FullName -PassThru
+          Start-Sleep -Seconds 12
+          if ($app.HasExited -and -not (Get-Process SummitsLearning -ErrorAction SilentlyContinue)) { throw 'Application exited unexpectedly' }
+          Get-Process SummitsLearning -ErrorAction SilentlyContinue | Stop-Process -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SUMMITS-Windows-test-installer
+          path: apps/windows/release/*.exe
+          if-no-files-found: error

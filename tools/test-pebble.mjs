@@ -136,3 +136,15 @@ generation=0;
 await assert.rejects(()=>askModel({GEMINI_API_KEY:"test-secret"},{...args,research:false},async()=>{generation++;return new Response("quota",{status:429})}),e=>e.status===429);
 assert.equal(generation,1);
 console.log("One bounded Gemini retry on transient failures, no second search and no quota retry verified.");
+
+
+const chatArgs={...args,research:false};
+for(const [reason,fetcher] of [
+ ["provider_connection",async()=>{throw new Error("PRIVATE provider message")}],
+ ["provider_config",async()=>new Response("PRIVATE provider detail",{status:403})],
+ ["provider_response",async()=>new Response("not-json")],
+ ["provider_response",async()=>new Response(JSON.stringify({status:"in_progress",steps:[]}))]
+]){
+ await assert.rejects(()=>askModel({GEMINI_API_KEY:"test-secret"},chatArgs,fetcher),e=>e.reason===reason&&e.status===503&&!e.message.includes("PRIVATE"));
+}
+console.log("Gemini connection, configuration, malformed and unfinished responses return sanitized recoverable errors.");

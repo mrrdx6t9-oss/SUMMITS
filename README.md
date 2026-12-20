@@ -147,3 +147,38 @@ No new payment integration is included. Do not merge until the preview has been 
 `npm test` verifies existing photos and chapters plus API contract, trial state, expiry, invalid code, all access tiers, repeat redemption rejection, cross-origin rejection, Gemini response parsing and quiz validation. Pebble test doubles are isolated in `tools/pebble-test-support.mjs`; there is no production mock mode. For local UI testing, build and run `node tools/pebble-browser-fixture.mjs` from the repository root. It binds a separate localhost-only server and supplies test-only session and AI fixtures. For automated browser coverage, install Playwright separately and run `node tools/test-pebble-browser.mjs` after the build (optional `PLAYWRIGHT_MODULE`, `CHROMIUM_BIN` and `AXE_MODULE` environment overrides). Live provider, storage, actual voice-device and paid access testing remain separate.
 
 [Gemini Interactions API](https://ai.google.dev/gemini-api/docs/interactions) · [Firecrawl Search API](https://docs.firecrawl.dev/api-reference/endpoint/search) · [Upstash REST API](https://upstash.com/docs/redis/features/restapi)
+
+
+## Four Seasons Learning — development preview
+
+The Learning panel now contains a manual four-season selector, 24 authored lessons (six per season), one explanatory quiz per lesson, four conceptual geology diagrams, a searchable field guide containing ten mountains and seven wildlife/flora entries, and a revision notebook. Lessons and completion/bookmark/review state are independent of the decorative site season timer. The original practice and generated quiz tools remain available under Practice. Course progress is local to the device, not tied to an account. The original whole-site timed access gate and code tiers are unchanged.
+
+Course sources are linked beside the relevant lesson and images retain the atlas credits. The seasonal framing is not a universal calendar for all mountains. The diagrams are illustrative, not to scale, and are not field safety guidance.
+
+The offline edition shares the same course UI and content but deliberately has no online Pebble, Firecrawl, entitlement API, or network requirement; learners may open external citations in a browser. It is a separate build, not a public production website route.
+
+```sh
+npm ci
+npm test
+npm run build
+npm run build:offline
+```
+
+The offline content is generated under `offline-dist/` with local fonts, photos and scripts. Run the browser tests against the built output with installed Playwright, optionally setting `CHROMIUM_BIN`, `PLAYWRIGHT_MODULE`, and `AXE_MODULE`:
+
+```sh
+node tools/test-course-browser.mjs
+node tools/test-pebble-browser.mjs
+```
+
+### Free Android and Windows test applications
+
+The `Offline Learning build verification` workflow builds an Android debug APK and a Windows NSIS EXE on their appropriate hosted runners, then attempts an emulator/Windows installation and launch smoke test. The downloadable CI artifacts are test-only and unsigned for release; do **not** link them as production installers until the runner logs and real device/install checks pass, ownership/signing are configured, and the owner approves publication. Downloads must remain free.
+
+For manual Android builds, install JDK 17, Gradle 8.9 and Android SDK 35. From the repository root, build the offline site, copy the contents of `offline-dist` into `apps/android/app/src/main/assets`, then run `gradle -p apps/android assembleDebug`. Test with `adb install -r apps/android/app/build/outputs/apk/debug/app-debug.apk`, launch SUMMITS Learning, disable connectivity, verify seasonal lessons, photos, quiz results, bookmarks and day/night mode, close and reopen. Release signing is a separate owner-controlled step.
+
+For Windows, copy the offline site into `apps/windows/site`. Run `npm ci --prefix apps/windows` and `npm run build --prefix apps/windows` on Windows. Install the generated EXE on a test machine and verify launch, offline operation, resizing, progress persistence and clean uninstall. Do not publish unsigned builds as trusted release installers.
+
+### Release gate
+
+Preview tests with the project's real configured Gemini and Redis services are still mandatory. Test a successful conversation, malformed and temporarily unavailable service handling, trial expiry and code redemption without exposing any real code or credential. Verify images, seasonal switching, day/night mode, reduced motion and keyboard navigation in the Vercel preview. Never merge or deploy to production without owner approval.
