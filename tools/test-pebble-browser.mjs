@@ -23,7 +23,7 @@ try {
    const button=page.getByRole("button",{name:label,exact:true});
    if(!await button.isVisible())await page.getByRole("button",{name:"Navigation menu"}).click();
    await button.click();
-   await page.locator("dialog.pebble-panel").waitFor();
+   await page.locator(["Learning","Tour"].includes(label)?"dialog.premium-gateway":"dialog.pebble-panel").waitFor();
   };
   // Original chapters and 10 mountain profiles.
   for(let i=0;i<10;i++){
