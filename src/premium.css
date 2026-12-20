@@ -57,13 +57,16 @@ dialog.premium-gateway::backdrop{background:#02060cbb;backdrop-filter:blur(6px)}
 @media(max-width:340px){.premium-plan{padding:9px}.premium-plan-name{font-size:12px}.premium-price{font-size:25px}.premium-limits{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.premium-plan{transition:none}}
 
-/* Keep functional QR modules high-contrast; seasonal colour belongs to frame. */
+/* Seasonal QR matches the portrait QR. Do not blur individual modules. */
 .premium-qr-panel{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:clamp(14px,2.5vw,24px);border:1px solid color-mix(in srgb,var(--tone) 60%,transparent);border-radius:13px;background:#0003}
 .premium-qr-copy{display:grid;gap:10px;min-width:0;align-content:start}
 .premium-qr-copy strong{font:400 clamp(24px,4vw,36px) var(--serif);color:var(--tone)}
 .premium-qr-copy small{font:11px/1.5 var(--mono);color:var(--premium-muted);overflow-wrap:anywhere}
 .premium-qr-status,.premium-qr-clock{font:11px/1.5 var(--mono);color:var(--tone)}
 .premium-qr-copy button{justify-self:start}
-.premium-qr-frame{flex:0 0 auto;width:min(238px,100%);padding:8px;border:1px solid var(--tone);border-radius:10px;box-shadow:0 0 25px color-mix(in srgb,var(--tone) 26%,transparent);background:#0c1420}
+.premium-qr-frame{flex:0 0 auto;width:min(268px,100%);padding:8px;border:1px solid var(--tone);border-radius:10px;box-shadow:0 0 25px color-mix(in srgb,var(--tone) 26%,transparent);background:#0c1420}
 .premium-qr-frame canvas{width:100%;height:auto;display:block;image-rendering:pixelated;aspect-ratio:1}
 @media(max-width:650px){.premium-qr-panel{flex-direction:column;align-items:start}.premium-qr-frame{align-self:center}}
+
+.premium-qr-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.premium-qr-frame[data-standard="false"] canvas{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--tone) 16%,transparent))}

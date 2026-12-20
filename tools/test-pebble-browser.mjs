@@ -83,6 +83,13 @@ try {
   await page.getByRole("img",{name:"Scannable test QR, no real payment"}).waitFor();
   assert.ok((await page.locator(".premium-qr-copy").innerText()).includes("₹33.75"));
   assert.ok((await page.locator(".premium-qr-copy").innerText()).includes("NO REAL PAYMENT"));
+  const qrCanvas=page.locator(".premium-qr-frame canvas");
+  const sample=()=>qrCanvas.evaluate(c=>Array.from(c.getContext("2d").getImageData(0,0,1,1).data));
+  assert.deepEqual(await sample(),[8,14,27,255]);
+  await page.getByRole("button",{name:"Standard QR",exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector(".premium-qr-frame canvas").getContext("2d").getImageData(0,0,1,1).data[0]===255);
+  assert.deepEqual(await sample(),[255,255,255,255]);
+  await page.getByRole("button",{name:"Seasonal QR",exact:true}).click();
   await page.getByRole("button",{name:/^Temporary II/}).click();
   assert.equal(await page.locator(".premium-qr-panel").count(),0);
   await page.getByLabel("Special expedition code").fill("TEST-MASTER");

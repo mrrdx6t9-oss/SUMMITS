@@ -16,6 +16,7 @@ async function premiumRequest(payload){
 function TestQr({qr,onRegenerate}){
   const canvas=useRef(null);
   const [now,setNow]=useState(Date.now());
+  const [standard,setStandard]=useState(false);
   useEffect(()=>{
     setNow(Date.now());
     const timer=setInterval(()=>setNow(Date.now()),1000);
@@ -27,20 +28,25 @@ function TestQr({qr,onRegenerate}){
     const ctx=canvas.current.getContext("2d");
     const size=qr.matrix.length, scale=6, quiet=4;
     canvas.current.width=canvas.current.height=(size+quiet*2)*scale;
-    ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.current.width,canvas.current.height);
-    ctx.fillStyle="#101820";
+    // Match the coffee portrait QR. Keep modules crisp and preserve the quiet zone.
+    const tone=getComputedStyle(canvas.current).getPropertyValue("--tone").trim()||"#a4e4ff";
+    ctx.fillStyle=standard?"#fff":"#080e1b";ctx.fillRect(0,0,canvas.current.width,canvas.current.height);
+    ctx.fillStyle=standard?"#111":tone;
     qr.matrix.forEach((row,y)=>[...row].forEach((bit,x)=>{if(bit==="1")ctx.fillRect((x+quiet)*scale,(y+quiet)*scale,scale,scale)}));
-  },[qr,expired]);
+  },[qr,expired,standard]);
   return <div className="premium-qr-panel" aria-label="Test QR checkout">
     <div className="premium-qr-copy">
       <span className="premium-qr-status">TEST MODE · NO REAL PAYMENT</span>
       <strong>{qr.planName} · {inr(qr.amountPaise)}</strong>
-      <p>{expired?"Test QR expired. Generate another to continue.":"Scan with a QR reader to inspect the test reference and locked amount. This QR cannot transfer money."}</p>
+      <p>{expired?"Test QR expired. Generate another to continue.":"Scan with your camera or a normal QR reader to inspect the test amount. PhonePe and other payment scanners will reject this non-payable QR."}</p>
       <small>Reference: {qr.reference}</small>
       {!expired&&<span className="premium-qr-clock">Expires in {clock(qr.expiresAt-now)}</span>}
-      <button type="button" className="premium-secondary" onClick={onRegenerate}>Generate new test QR</button>
+      <div className="premium-qr-buttons">
+        <button type="button" className="premium-secondary" onClick={onRegenerate}>Generate new test QR</button>
+        {!expired&&<button type="button" className="premium-secondary" aria-pressed={standard} onClick={()=>setStandard(v=>!v)}>{standard?"Seasonal QR":"Standard QR"}</button>}
+      </div>
     </div>
-    {!expired&&<div className="premium-qr-frame"><canvas ref={canvas} role="img" aria-label="Scannable test QR, no real payment"/></div>}
+    {!expired&&<div className="premium-qr-frame" data-standard={standard}><canvas ref={canvas} role="img" aria-label="Scannable test QR, no real payment"/></div>}
   </div>;
 }
 
