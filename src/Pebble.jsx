@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { pages } from "./data";
 import { initialPrefs, initialProgress, nextPractice, storePrefs, storeProgress } from "./learning";
 import { pebbleRequest, timeText } from "./TrialGate";
+import {memberRequest} from "./Membership";
 
 export function Crown() {
   return <svg className="premium-crown" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m2 6 5.4 4.8L12 3l4.6 7.8L22 6l-2.7 12H4.7L2 6ZM5 20h14v2H5z"/></svg>;
@@ -65,7 +66,7 @@ function InlineSources({message}) {
   </>;
 }
 
-function Learning({progress,onAnswer,requestAI,available,busy,error,go,chapter}) {
+function Learning({progress,onAnswer,requestAI,available,busy,error,go,chapter,premiumProfile}) {
   const [topic,setTopic]=useState(chapter===0?"Home":chapter===1?"Formation":"Biodiversity");
   const [question,setQuestion]=useState(()=>nextPractice(topic));
   const [answer,setAnswer]=useState(null);
@@ -103,12 +104,16 @@ function Learning({progress,onAnswer,requestAI,available,busy,error,go,chapter})
       {error&&<p role="alert" className="pebble-error">{error}</p>}
       {!available&&<p className="pebble-muted">AI quiz generation requires a configured Gemini connection. Practice questions are available.</p>}
     </section>
-    <p className="pebble-muted">Learning progress is stored in this browser. Paid access and premium Tours are reserved for a future release.</p>
+    <p className="pebble-muted">{premiumProfile?"Learning progress syncs to "+premiumProfile+".":"Learning progress is stored in this browser."} Guided Tours are reserved for a future release.</p>
   </div>;
 }
 
 export function Pebble({page,remaining,access,refresh,mode,setMode}) {
   const [prefs,setPrefs]=useState(initialPrefs),[progress,setProgress]=useState(initialProgress);
+  const member=access.member;
+  const profileId=member?.selectedProfile;
+  const profile=member?.profiles?.[profileId];
+  const displayedProgress=profile?{attempted:profile.attempted,correct:profile.correct,visited:Object.keys(profile.visited||{})}:progress;
   const [messages,setMessages]=useState([]),[question,setQuestion]=useState("");
   const [busy,setBusy]=useState(false),[error,setError]=useState(""),[full,setFull]=useState(false);
   const [listening,setListening]=useState(false),[speaking,setSpeaking]=useState(false);
@@ -117,8 +122,12 @@ export function Pebble({page,remaining,access,refresh,mode,setMode}) {
   const recognition=useRef(null),log=useRef(null),alive=useRef(true),busyRef=useRef(false);
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;recognition.current?.abort();window.speechSynthesis?.cancel()}},[]);
   useEffect(()=>{setQuota(access.requestsRemaining)},[access.requestsRemaining]);
-  useEffect(()=>{setProgress(p=>p.visited.includes(pages[page])?p:{...p,visited:[...p.visited,pages[page]]})},[page]);
-  useEffect(()=>storeProgress(progress),[progress]);
+  useEffect(()=>{
+    if(profileId){
+      if(!profile?.visited?.[pages[page]])memberRequest({action:"progress",profileId,chapter:pages[page]}).then(()=>refresh()).catch(e=>setError(e.message));
+    }else setProgress(p=>p.visited.includes(pages[page])?p:{...p,visited:[...p.visited,pages[page]]});
+  },[page,profileId]);
+  useEffect(()=>{if(!profileId)storeProgress(progress)},[progress,profileId]);
   useEffect(()=>storePrefs(prefs),[prefs]);
   useEffect(()=>{log.current?.scrollTo({top:log.current.scrollHeight,behavior:"instant"})},[messages,busy]);
   useEffect(()=>{setError("");if(!mode){setFull(false);recognition.current?.abort();window.speechSynthesis?.cancel();setListening(false);setSpeaking(false)}},[mode]);
@@ -180,7 +189,7 @@ export function Pebble({page,remaining,access,refresh,mode,setMode}) {
   return <>
     <aside className="pebble-dock" aria-label="Pebble assistant and time remaining">
       <button className="pebble-launch" aria-label="Open Pebble AI assistant" onClick={()=>setMode("chat")}><PebbleArt mood={mood} chapter={page}/><span>Pebble</span></button>
-      <span className={"pebble-trial-time "+(remaining<30000?"low":"")} aria-label={remaining===Infinity?"Unlimited access":"Trial time remaining"}><span aria-hidden="true">◷ </span>{timeText(remaining)}</span>
+      <span className={"pebble-trial-time "+(remaining<30000?"low":"")} aria-label={member?"Premium membership time remaining":remaining===Infinity?"Unlimited access":"Trial time remaining"}><span aria-hidden="true">◷ </span>{timeText(remaining)}</span>
     </aside>
     {mode&&<Panel key={mode} mode={mode} full={full||mode==="learning"} onClose={close}>
       <div className="pebble-panel-top">
@@ -188,7 +197,10 @@ export function Pebble({page,remaining,access,refresh,mode,setMode}) {
         <div className="pebble-panel-controls"><span className="pebble-countdown" aria-label={remaining===Infinity?"Unlimited access":"Access time remaining"}>{timeText(remaining)}</span>{mode==="chat"&&<button aria-label={full?"Restore assistant size":"Expand assistant"} onClick={()=>setFull(f=>!f)}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={full?"M4 9h5V4m6 16v-5h5M9 9 4 4m11 11 5 5":"M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"}/></svg></button>}<button aria-label="Close Pebble panel" onClick={close}>×</button></div>
       </div>
       {mode==="tour"?<div className="pebble-tour"><Crown/><h3>Guided tours are coming.</h3><p>Personalised premium tours and payment access will be added in a future release.</p><button className="pebble-primary" onClick={()=>setMode("learning")}>Explore Learning</button></div>:
-       mode==="learning"?<Learning progress={progress} onAnswer={correct=>{setProgress(p=>({...p,attempted:p.attempted+1,correct:p.correct+(correct?1:0)}));setHappy(correct)}} requestAI={requestAI} available={available} busy={busy} error={error} go={go} chapter={page}/>:
+       mode==="learning"?<Learning progress={displayedProgress} premiumProfile={profile?.name} onAnswer={correct=>{
+        if(profileId)memberRequest({action:"progress",profileId,correct}).then(()=>refresh()).catch(e=>setError(e.message));
+        else setProgress(p=>({...p,attempted:p.attempted+1,correct:p.correct+(correct?1:0)}));
+        setHappy(correct)}} requestAI={requestAI} available={available} busy={busy} error={error} go={go} chapter={page}/>:
        <>
         <div className="pebble-chat-tools">
           <label><input type="checkbox" checked={prefs.research} disabled={busy} onChange={e=>setPrefs(p=>({...p,research:e.target.checked}))}/> Research web</label>
@@ -210,3 +222,4 @@ export function Pebble({page,remaining,access,refresh,mode,setMode}) {
     </Panel>}
   </>;
 }
+

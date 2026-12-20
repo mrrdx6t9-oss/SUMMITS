@@ -93,7 +93,7 @@ const fakeRedis=makeRedisStore({KV_REST_API_URL:"https://redis.example",KV_REST_
  return new Response(JSON.stringify({result:JSON.stringify({active:true})}),{status:200});
 });
 assert.equal((await fakeRedis({id:"a".repeat(64),action:"status",now,ip:"test",codeOk:false})).active,true);
-assert.equal(redisCommand[0],"EVAL");assert.equal(redisCommand[2],4);assert.equal(redisCommand.at(-1),"10");
+assert.equal(redisCommand[0],"EVAL");assert.equal(redisCommand[2],4);assert.equal(redisCommand.at(-2),"10");assert.equal(redisCommand.at(-1),"");
 console.log("Pebble endpoint, trial timing, persistent cookie, all five access tiers, reuse rejection, permanent access, CSRF, expired AI access, quiz validation, Gemini payload and Redis REST contract tests passed (test doubles; live provider validation pending).");
 
 // Firecrawl-specific regression cases, including no-key mode.
@@ -136,3 +136,4 @@ generation=0;
 await assert.rejects(()=>askModel({GEMINI_API_KEY:"test-secret"},{...args,research:false},async()=>{generation++;return new Response("quota",{status:429})}),e=>e.status===429);
 assert.equal(generation,1);
 console.log("One bounded Gemini retry on transient failures, no second search and no quota retry verified.");
+

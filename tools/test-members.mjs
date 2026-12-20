@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import {generateKeyPairSync,sign,createHash} from "node:crypto";
+import {createMemberHandler} from "../api/member.js";
+import {googleStart,googleConfig,verifyGoogleIdToken} from "../server/google-oauth.js";
+import {hash,loginInput,makeMemberStore,cookieToken,memberCookieName,memberNamespace} from "../server/members.js";
+const origin="https://summits.example";
+const addr=origin+"/api/member";
+const env={GOOGLE_OAUTH_CLIENT_ID:"client-test",GOOGLE_OAUTH_CLIENT_SECRET:"secret-test",SUMMITS_AUTH_ORIGIN:origin,PREMIUM_DISCOUNT_CODES:JSON.stringify({"TEST-CLAIM":100,"TEST-25":25})};
+const pending=new Map();const calls=[];
+const store={
+ saveOAuth:async(state,data)=>{pending.set(state,data);return true},
+ takeOAuth:async state=>{let val=pending.get(state);pending.delete(state);return val},
+ transition:async(op,input)=>{calls.push({op,input});return op==="login"?{active:true}:op==="status"?{active:true,id:"member-test"}:{ok:true}}
+};
+const handler=createMemberHandler({env,store,limiter:async()=>true,oauthFinish:async()=>({sub:"google-real-sub",email:"member@example.test"})});
+const post=(body,opts={})=>new Request(addr,{method:"POST",headers:{"Content-Type":"application/json",Origin:origin,...opts},body:JSON.stringify(body)});
+let res=await handler(new Request(addr));assert.equal((await res.json()).enabled,true);
+res=await handler(post({action:"start",code:"TEST-25"}));assert.equal(res.status,403);
+res=await handler(post({action:"start",code:"TEST-CLAIM"}));assert.equal(res.status,200);
+const cookie=res.headers.get("set-cookie").split(";")[0];
+const auth=new URL((await res.json()).url);
+const state=auth.searchParams.get("state");
+assert.equal(auth.hostname,"accounts.google.com");assert.equal(auth.searchParams.get("code_challenge_method"),"S256");
+assert.equal(auth.searchParams.get("code_challenge"),createHash("sha256").update(pending.get(state).verifier).digest("base64url"));
+assert.equal(pending.get(state).grant.id,"permanent");assert.equal(pending.get(state).grant.devices,15);
+assert.equal(pending.get(state).grant.expiresAt,0);
+const cb=addr+"?oauth=callback&state="+state+"&code=code";
+res=await handler(new Request(cb));assert.match(res.headers.get("location"),/failed/);assert.equal(calls.length,0);
+res=await handler(new Request(cb,{headers:{cookie}}));assert.match(res.headers.get("location"),/signed-in/);
+const session=res.headers.getSetCookie().find(x=>x.startsWith(memberCookieName+"=")).split(";")[0];assert.match(session,/^[^=]+=[a-f0-9]{64}$/);
+assert.equal(calls[0].input.subject,hash("google-real-sub"));assert.equal(calls[0].input.grant.id,"permanent");
+assert.match((await handler(new Request(cb,{headers:{cookie}}))).headers.get("location"),/failed/);assert.equal(calls.length,1);
+res=await handler(post({action:"start",code:""},{Origin:"https://elsewhere.test"}));assert.equal(res.status,403);
+res=await handler(post({action:"invite",email:"friend@example.com"}));assert.equal(res.status,401);
+res=await handler(post({action:"invite",email:"friend@example.com"},{cookie:session}));assert.equal(res.status,200);
+assert.equal(calls.at(-1).input.emailKey,hash("friend@example.com"));assert.equal(calls.at(-1).input.session,hash(session.split("=")[1]));
+assert.equal((await handler(post({action:"verify-payment"},{cookie:session}))).status,400);
+assert.equal((await handler(post({action:"create-profile",name:"  "},{cookie:session}))).status,400);
+assert.equal((await handler(post({action:"progress",profileId:"x",correct:true},{cookie:session}))).status,400);
+assert.equal((await handler(post({action:"logout"},{cookie:session}))).headers.get("set-cookie").includes("Max-Age=0"),true);
+assert.equal((await (await handler(new Request("https://other.example/api/member"))).json()).enabled,false);
+assert.equal((await (await createMemberHandler({env:{},store})(new Request(addr))).json()).enabled,false);
+assert.notEqual(memberNamespace({VERCEL_ENV:"production"}),memberNamespace({VERCEL_ENV:"preview"}));
+const key=generateKeyPairSync("rsa",{modulusLength:2048});const jwk=key.publicKey.export({format:"jwk"});jwk.kid="kid";jwk.alg="RS256";
+const now=Date.now(),claims={iss:"https://accounts.google.com",aud:"client-test",exp:Math.floor(now/1000)+300,iat:Math.floor(now/1000),nonce:"nonce",sub:"subject",email:"name@gmail.com",email_verified:true};
+const jwt=p=>{const body=[{alg:"RS256",kid:"kid"},p].map(x=>Buffer.from(JSON.stringify(x)).toString("base64url")).join(".");return body+"."+sign("RSA-SHA256",Buffer.from(body),key.privateKey).toString("base64url")};
+const fetcher=async()=>new Response(JSON.stringify({keys:[jwk]}));
+const options={clientId:"client-test",nonce:"nonce"};
+assert.equal((await verifyGoogleIdToken(jwt(claims),options,fetcher,now)).sub,"subject");
+for(const change of [{aud:"wrong"},{nonce:"wrong"},{email_verified:false},{exp:Math.floor(now/1000)-1},{iss:"https://bad.example"}])await assert.rejects(()=>verifyGoogleIdToken(jwt({...claims,...change}),options,fetcher,now));
+let token=jwt(claims).split(".");token[2]="AAAA";await assert.rejects(()=>verifyGoogleIdToken(token.join("."),options,fetcher,now));
+console.log("Google OAuth state, PKCE, signature, issuer, audience, nonce, expiration, one-time callback, master grant, CSRF, no payment grant and membership request validation passed.");

@@ -156,7 +156,7 @@ The catalog is owned by `/api/premium`, implemented by `server/premium-catalog.j
 
 Configure `PREMIUM_DISCOUNT_CODES` as a server-only JSON mapping of uppercase codes to integer discounts between 1 and 100. Never commit actual code values. A 100% code selects Permanent only; a valid quote is not an entitlement. Codes are checked server-side, rate-limited via the existing Redis connection, and never returned in API responses. Renew the master code before public release and restrict its redemption in the eventual account flow.
 
-Real checkout and Google authentication are visibly disabled until real merchant checkout adapters, verified server-side payment status, one-time claims, OAuth, device/profile management, server-side entitlement enforcement and Tour delivery are complete. Payment return parameters and UI quotes must never grant premium access. Test mode is required before setting up live payments. No live payment or login is performed by this stage.
+Real checkout is disabled until a merchant adapter and verified payment claim are implemented. Google authentication, account/profile management and server-side membership checks are implemented below but require OAuth credentials. Payment return parameters and UI quotes must never grant premium access. Test mode is required before setting up live payments. No live payment is performed by this stage.
 
 
 ### Test QR checkout
@@ -164,3 +164,19 @@ Real checkout and Google authentication are visibly disabled until real merchant
 The paid plan checkout generates a unique, non-payable test QR. `POST /api/premium` with action `test-qr` accepts only the plan ID and optional discount code; the server calculates the amount in INR paise, revalidates the code, and rate-limits generation. The client never supplies a payable amount. Every QR contains only a plainly marked test reference, plan, amount and five-minute display expiry. It is not a UPI URI or a merchant payment order. Scanning it cannot collect money or create an entitlement. No merchant credentials are required. The default QR uses the same dark background and seasonal module colours as the About portrait QR. Standard QR switches to dark modules on white without changing the payload; some readers do not support inverted QR colours. A normal QR reader can inspect the test text, but payment apps reject it because it is not a UPI payment URI.
 
 When connecting a merchant account, replace the test artifact with a provider-created fixed-amount single-use merchant QR, store the authoritative order and plan snapshot, and verify the unique payment server-side (including amount, currency, status, and reconciliation) before issuing a one-time Google account claim. Never treat a scan, a user-supplied receipt, or the test reference as proof of payment. Keep test and live merchant configurations separate.
+
+
+### Google sign-in and membership (preview)
+
+Create a Google OAuth **Web application** with the stable preview origin and the exact callback below. Set its consent screen to testing and authorize intended test users before sign-in.
+
+- Authorized JavaScript origin: `https://summits-git-feat-premium-gateway-mrrdx6t9-7877.vercel.app`
+- Authorized redirect URI: `https://summits-git-feat-premium-gateway-mrrdx6t9-7877.vercel.app/api/member?oauth=callback`
+- Preview-only server variables: `SUMMITS_AUTH_ORIGIN` (origin above, no trailing slash), `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`.
+- Never commit the client secret. Configure Production separately after review.
+
+Google authorization uses PKCE, a single-use Redis state bound to an HttpOnly cookie, and signed Google ID token verification (issuer, audience, expiration, nonce, verified email). The stable Google subject, not an editable email, identifies returning accounts. Invitations bind a Gmail or Google Workspace address to its verified Google subject on first sign-in. The owner can add or remove authorized accounts, and each account has one active session (not hardware fingerprinting). Removing an account or signing in again invalidates its previous session. Sessions expire after 30 days; lifetime memberships do not expire. Learning profiles have separately stored chapter and quiz progress, and the owner can create/rename up to the plan limit. Owners and authorized accounts can select shared profiles. Existing guest trial and AI limits remain separate; Premium uses the existing shared daily AI quota per membership.
+
+A valid master code can grant a Permanent membership only after Google verification. Paid plan memberships remain unavailable until verified merchant order fulfillment is integrated: test QR creation/scanning cannot produce a payment claim. Rotate the master code before production. Membership records for Preview and Production use separate Redis namespaces. Existing trial state is unchanged. Test-mode master claims must not be treated as paid orders. Guided Tour content remains pending. Public assets/source are not DRM protected.
+
+`node tools/test-members.mjs` tests the OAuth and API boundary with isolated test doubles and locally signed test tokens. Optional `python tools/test-members-lua.py` exercises the actual membership Lua transitions against an isolated in-memory Redis double (Linux liblua5.4). Real Google sign-in and end-to-end browser integration need credentials and a browser verification pass.

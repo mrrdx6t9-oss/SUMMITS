@@ -70,3 +70,17 @@ dialog.premium-gateway::backdrop{background:#02060cbb;backdrop-filter:blur(6px)}
 
 .premium-qr-buttons{display:flex;flex-wrap:wrap;gap:8px}
 .premium-qr-frame[data-standard="false"] canvas{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--tone) 16%,transparent))}
+
+.membership-panel{display:grid;gap:12px;padding:18px;border:1px solid var(--tone);border-radius:14px;background:#ffffff06}
+.membership-heading,.membership-row,.membership-counts{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.membership-heading small,.membership-form small,.membership-row small{display:block;color:var(--premium-muted);font-size:12px}
+.membership-heading h2{font:400 35px var(--serif);margin:2px 0;text-transform:capitalize;color:var(--tone)}
+.membership-counts{font:12px var(--mono);color:var(--tone)}
+.membership-group{display:grid;gap:8px;border-top:1px solid var(--premium-border);padding-top:12px}
+.membership-group h3{font-size:15px;margin:0}
+.membership-row{padding:8px 0;font-size:13px;overflow-wrap:anywhere}
+.membership-row>span{min-width:0;flex:1}
+.membership-form{display:grid;gap:6px}
+.membership-form label{font-size:12px;color:var(--premium-muted)}
+.membership-form>div{display:flex;gap:8px;flex-wrap:wrap}
+.membership-form input{min-width:120px;flex:1;padding:10px;border:1px solid var(--premium-border);border-radius:8px;background:#ffffff06;color:#fff}

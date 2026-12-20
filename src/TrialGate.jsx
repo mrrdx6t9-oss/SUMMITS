@@ -24,7 +24,12 @@ export function timeText(ms) {
 
 export function TrialGate({children}) {
   const [access,setAccess]=useState(null);
-  const [premiumIntent,setPremiumIntent]=useState(null);
+  const [premiumIntent,setPremiumIntent]=useState(()=>{
+    const u=new URL(window.location.href),result=u.searchParams.get("membership");
+    if(!result)return null;
+    u.searchParams.delete("membership");window.history.replaceState(null,"",u.pathname+u.search+u.hash);
+    return {mode:"access",season:"winter",authResult:result};
+  });
   const [freeLearningRequest,setFreeLearningRequest]=useState(0);
   const [remaining,setRemaining]=useState(0);
   const [error,setError]=useState("");
@@ -113,7 +118,7 @@ export function TrialGate({children}) {
       <small>Interactive mountain atlas · Ritam Bag</small>
     </div>
   </main>}
-    {premiumIntent&&<PremiumGateway intent={premiumIntent} access={access} remaining={remaining} onClose={()=>setPremiumIntent(null)} onFree={mode=>{if(!activeAccess)return;setPremiumIntent(null);if(mode==="learning")setFreeLearningRequest(n=>n+1);}}/>}
+    {premiumIntent&&<PremiumGateway intent={premiumIntent} access={access} remaining={remaining} onClose={()=>setPremiumIntent(null)} onMembershipChange={refresh} onLearning={async()=>{await refresh();setPremiumIntent(null);setFreeLearningRequest(n=>n+1)}} onFree={mode=>{if(!activeAccess)return;setPremiumIntent(null);if(mode==="learning")setFreeLearningRequest(n=>n+1);}}/>}
   </>;
 }
 
