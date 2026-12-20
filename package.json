@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build && node tools/inline.mjs",
     "preview": "vite preview",
-    "test": "node tools/verify.mjs && node tools/test-pebble.mjs && node tools/test-premium.mjs && node tools/test-members.mjs"
+    "test": "node tools/verify.mjs && node tools/test-pebble.mjs && node tools/test-premium.mjs && node tools/test-members.mjs && node tools/test-expedition.mjs"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "5.3.1",
