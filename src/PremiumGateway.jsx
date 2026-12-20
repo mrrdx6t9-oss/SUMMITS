@@ -1,0 +1,77 @@
+import React, { useEffect, useRef, useState } from "react";
+import "./premium.css";
+
+const usd=cents=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:0,maximumFractionDigits:2}).format(cents/100);
+const inr=paise=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",minimumFractionDigits:0,maximumFractionDigits:2}).format(paise/100);
+const clock=ms=>ms===Infinity?"Unlimited":`${String(Math.floor(Math.max(0,Math.ceil(ms/1000))/60)).padStart(2,"0")}:${String(Math.max(0,Math.ceil(ms/1000))%60).padStart(2,"0")}`;
+const duration=p=>p.durationUnit==="forever"?"Lifetime":p.durationUnit==="current"?"Current access":`${p.durationCount} ${p.durationUnit}${p.durationCount===1?"":"s"}`;
+
+async function premiumRequest(payload){
+  const response=await fetch("/api/premium",{credentials:"same-origin",cache:"no-store",signal:AbortSignal.timeout(15000),...(payload?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}:{})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(data.error||"Premium service is unavailable.");
+  return data;
+}
+
+export function PremiumGateway({intent,access,remaining,onClose,onFree}){
+  const dialog=useRef(null),alive=useRef(true);
+  const [catalog,setCatalog]=useState(null),[quote,setQuote]=useState(null),[selected,setSelected]=useState("temporary-i"),[code,setCode]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
+  useEffect(()=>{
+    alive.current=true;
+    const node=dialog.current;
+    node.showModal();
+    return ()=>{alive.current=false;if(node.open)node.close()};
+  },[]);
+  async function load(){
+    setLoading(true);setError("");
+    try{const data=await premiumRequest();if(alive.current)setCatalog(data)}
+    catch(e){if(alive.current)setError(e.message)}
+    finally{if(alive.current)setLoading(false)}
+  }
+  useEffect(()=>{load()},[]);
+  const plans=quote?.plans||catalog?.plans||[];
+  const plan=plans.find(p=>p.id===selected);
+  const current=Boolean(access?.active&&remaining>0);
+  const master=quote?.discountPercent===100;
+  async function apply(e){
+    e.preventDefault();if(busy||!catalog||!code.trim())return;
+    setBusy(true);setError("");setQuote(null);
+    try{
+      const data=await premiumRequest({action:"quote",code});
+      if(!alive.current)return;
+      setQuote(data);if(data.selectedPlan)setSelected(data.selectedPlan);
+      setCode("");
+    }catch(e){if(alive.current)setError(e.message)}
+    finally{if(alive.current)setBusy(false)}
+  }
+  return <dialog ref={dialog} data-season={intent.season||"winter"} className="premium-gateway" aria-labelledby="premium-title" data-lenis-prevent onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===dialog.current)onClose()}}>
+    <div className="premium-shell">
+      <div className="premium-top">
+        <div><div className="premium-kicker">SUMMITS / {intent.mode==="learning"?"LEARNING":intent.mode==="tour"?"TOUR":"EXPEDITION ACCESS"}</div><h1 id="premium-title">Explore <em>Premium.</em></h1></div>
+        <button className="premium-close" type="button" onClick={onClose} aria-label="Close premium">×</button>
+      </div>
+      <p className="premium-intro">Choose your expedition pass. Unlock Learning and guided Tours.</p>
+      {loading&&<p role="status">Loading plans…</p>}
+      {!loading&&!catalog&&<button className="premium-secondary" type="button" onClick={load}>Try again</button>}
+      {plans.length>0&&<div className="premium-plans" role="group" aria-label="Premium plans">
+        {plans.map(p=><button type="button" key={p.id} className={"premium-plan "+(p.id==="permanent"?"lifetime":"")} aria-pressed={selected===p.id} onClick={()=>setSelected(p.id)} disabled={busy||(master&&p.id!=="permanent"&&p.id!=="free")}>
+          <span className="premium-plan-name">{p.name}{p.id==="permanent"&&<span aria-hidden="true">✧</span>}</span>
+          <span className="premium-price">{p.discountPercent>0&&<del>{usd(p.priceCents)}</del>}{usd(p.quotedCents)}</span>
+          <span className="premium-duration">{duration(p)}</span>
+          {p.id==="free"?<span className="premium-free-status" aria-live="off">{access===null?"Checking access…":current?clock(remaining):"Expired"}<small>{current?"Current access":"Free trial status"}</small></span>:<><span className="premium-inr">{inr(p.quotedPaise)} checkout</span><span className="premium-limits">{p.devices} {p.devices===1?"device":"devices"}<br/>{p.profiles} learning {p.profiles===1?"profile":"profiles"}</span></>}
+        </button>)}
+      </div>}
+      {catalog&&<form className="premium-discount" onSubmit={apply}>
+        <label htmlFor="premium-code">Special expedition code</label>
+        <div><input id="premium-code" type="password" value={code} onChange={e=>setCode(e.target.value)} maxLength={100} autoComplete="off" placeholder="Enter code" disabled={busy}/><button className="premium-secondary" type="submit" disabled={busy||!code.trim()}>{busy?"Checking…":"Apply"}</button></div>
+        {quote&&<p className="premium-success" role="status">{master?"Permanent pass discount accepted. Google sign-in is required to claim it.":`${quote.discountPercent}% discount applied.`} <button type="button" className="premium-text-link" onClick={()=>{setQuote(null);setError("")}}>Remove</button></p>}
+      </form>}
+      {error&&<p className="premium-error" role="alert">{error}</p>}
+      {plan&&<div className="premium-checkout">
+        <div><strong>{plan.name}</strong><div className="premium-total">{plan.id==="free"?"Current free access":`${usd(plan.quotedCents)} · ${inr(plan.quotedPaise)}`}</div></div>
+        {plan.id==="free"?<button className="premium-primary" type="button" disabled={!current} onClick={()=>onFree(intent.mode)}>Continue free{intent.mode==="learning"?" Learning":""}</button>:master?<div className="premium-provider-group"><button type="button" className="premium-primary" disabled>Claim with Google</button><small>Google account setup is pending. No pass has been granted.</small></div>:<div className="premium-provider-group"><span>Pay in INR</span><div className="premium-providers"><button className="premium-primary" type="button" disabled>PhonePe</button><button className="premium-primary" type="button" disabled>Razorpay</button></div><small>Checkout is not yet connected. No payment will be collected.</small></div>}
+      </div>}
+      <div className="premium-returning"><span>Already a premium member?</span><button type="button" className="premium-secondary" disabled>Sign in with Google</button><small>Account setup pending.</small></div>
+    </div>
+  </dialog>;
+}

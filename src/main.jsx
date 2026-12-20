@@ -479,8 +479,10 @@ function Home({ reduced, scrollTo, sound, climate }) {
     </>
   );
 }
-function App({remaining,access,refresh}) {
+function App({remaining,access,refresh,openPremium,freeLearningRequest}) {
   const [pebbleMode,setPebbleMode]=useState(null);
+  const previousFree=useRef(freeLearningRequest);
+  useEffect(()=>{if(previousFree.current!==freeLearningRequest){previousFree.current=freeLearningRequest;setPebbleMode("learning");}},[freeLearningRequest]);
   const [page, setPage] = useState(getPage),
     [sound, setSound] = useState(false);
   useEffect(() => () => { wind(false); }, []);
@@ -500,6 +502,8 @@ function App({remaining,access,refresh}) {
     return () => clearInterval(timer);
   }, [playing, season]);
   const climate = { season, choose, playing, play };
+  const showPremium=mode=>{setPebbleMode(null);openPremium({mode,season:seasons[season]});};
+  const openPebble=mode=>{if(mode==="learning"||mode==="tour")showPremium(mode);else setPebbleMode(mode);};
   const next = (page + 1) % 4;
   useLayoutEffect(() => {
     history.scrollRestoration = "manual";
@@ -537,7 +541,7 @@ function App({remaining,access,refresh}) {
           setDay(!day);
         }}
         page={page}
-        openPremium={setPebbleMode}
+        openPremium={showPremium}
         sound={sound}
         setSound={setSound}
         go={(i) => {
@@ -573,7 +577,7 @@ function App({remaining,access,refresh}) {
           </div>
         </footer>
       </main>
-      <Pebble {...{page,remaining,access,refresh}} mode={pebbleMode} setMode={setPebbleMode}/>
+      <Pebble {...{page,remaining,access,refresh}} mode={pebbleMode} setMode={openPebble}/>
       {!reduced && !pebbleMode && (
         <>
           <Particles page={page} />
@@ -583,3 +587,4 @@ function App({remaining,access,refresh}) {
   );
 }
 createRoot(document.querySelector("#root")).render(<TrialGate>{props=><App {...props}/>}</TrialGate>);
+

@@ -72,6 +72,20 @@ try {
   await page.getByRole("button",{name:"Close Pebble panel"}).click();
   assert.equal((await (await page.request.get(url+"api/pebble")).json()).expiresAt,trial.expiresAt);
   await openNav("Learning");
+  await page.getByRole("heading",{name:"Explore Premium."}).waitFor();
+  await page.getByRole("group",{name:"Premium plans"}).waitFor();
+  assert.equal(await page.locator(".premium-plan").count(),6);
+  const beforePremium=await (await page.request.get(url+"api/pebble")).json();
+  await page.getByLabel("Special expedition code").fill("TEST-QUARTER");
+  await page.getByRole("button",{name:"Apply",exact:true}).click();
+  await page.getByText("25% discount applied.",{exact:false}).waitFor();
+  await page.getByLabel("Special expedition code").fill("TEST-MASTER");
+  await page.getByRole("button",{name:"Apply",exact:true}).click();
+  await page.getByRole("button",{name:"Claim with Google"}).waitFor();
+  assert.ok(await page.getByRole("button",{name:"Claim with Google"}).isDisabled());
+  assert.equal((await (await page.request.get(url+"api/pebble")).json()).expiresAt,beforePremium.expiresAt);
+  await page.getByRole("button",{name:/^Free/}).click();
+  await page.getByRole("button",{name:"Continue free Learning"}).click();
   await page.getByRole("button",{name:"Generate AI quiz"}).click();
   await page.getByRole("button",{name:"A Plate collision"}).click();
   await page.getByText("Correct!",{exact:true}).waitFor();
@@ -83,8 +97,8 @@ try {
   }
   console.log(mode.name,"learning finished, timer",await page.locator(".pebble-trial-time").textContent().catch(()=>"expired"));
   await page.getByRole("button",{name:"Close Pebble panel"}).click();
-  await openNav("Tour");await page.getByText("Guided tours are coming.").waitFor();
-  await page.getByRole("button",{name:"Close Pebble panel"}).click();
+  await openNav("Tour");await page.getByRole("heading",{name:"Explore Premium."}).waitFor();
+  await page.getByRole("button",{name:"Close premium"}).click();
   // User closes and reopens website in SAME browser context.
   await page.close();
   const reopen=await ctx.newPage();reopen.on("pageerror",e=>errors.push(e.message));
@@ -97,7 +111,7 @@ try {
   assert.equal(persisted,trial.expiresAt);
   const learningButton=reopen.getByRole("button",{name:"Learning",exact:true});
   if(!await learningButton.isVisible())await reopen.getByRole("button",{name:"Navigation menu"}).click();
-  await learningButton.click();await reopen.locator(".learning-progress").waitFor();
+  await learningButton.click();await reopen.getByRole("button",{name:/^Free/}).click();await reopen.getByRole("button",{name:"Continue free Learning"}).click();await reopen.locator(".learning-progress").waitFor();
   assert.ok((await reopen.locator(".learning-progress").innerText()).includes("1 / 1"));
   await reopen.getByRole("button",{name:"Close Pebble panel"}).click();
   await reopen.reload();await reopen.locator(".pebble-launch").waitFor();
@@ -106,6 +120,10 @@ try {
   await reopen.reload();await reopen.getByRole("heading",{name:"Your trial has ended."}).waitFor();
   await reopen.locator(".loader").waitFor({state:"detached"});
   assert.equal(await reopen.locator(".beacon").count(),0);
+  await reopen.getByRole("button",{name:"Explore Premium"}).click();
+  await reopen.getByRole("button",{name:/^Free/}).click();
+  assert.ok(await reopen.getByRole("button",{name:"Continue free",exact:true}).isDisabled());
+  await reopen.getByRole("button",{name:"Close premium"}).click();
   const codeInput=reopen.getByLabel("Access code");
   // Some headless Chromium builds suppress synthesized typing in password fields.
   // Set the fixture value via the native input setter, then exercise the actual form.
@@ -146,3 +164,4 @@ try {
   await ctx.close();
  }
 }finally{await browser?.close();server.kill()}
+

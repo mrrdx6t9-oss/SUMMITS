@@ -147,3 +147,14 @@ No new payment integration is included. Do not merge until the preview has been 
 `npm test` verifies existing photos and chapters plus API contract, trial state, expiry, invalid code, all access tiers, repeat redemption rejection, cross-origin rejection, Gemini response parsing and quiz validation. Pebble test doubles are isolated in `tools/pebble-test-support.mjs`; there is no production mock mode. For local UI testing, build and run `node tools/pebble-browser-fixture.mjs` from the repository root. It binds a separate localhost-only server and supplies test-only session and AI fixtures. For automated browser coverage, install Playwright separately and run `node tools/test-pebble-browser.mjs` after the build (optional `PLAYWRIGHT_MODULE`, `CHROMIUM_BIN` and `AXE_MODULE` environment overrides). Live provider, storage, actual voice-device and paid access testing remain separate.
 
 [Gemini Interactions API](https://ai.google.dev/gemini-api/docs/interactions) · [Firecrawl Search API](https://docs.firecrawl.dev/api-reference/endpoint/search) · [Upstash REST API](https://upstash.com/docs/redis/features/restapi)
+
+## Premium gateway (staged)
+
+Learning and Tour open the shared six-plan gateway. The existing guest timer remains server-owned and continues while the gateway is open. Free Learning remains available while guest access is active. Expired visitors can reopen the gateway without restarting the trial.
+
+The catalog is owned by `/api/premium`, implemented by `server/premium-catalog.js`. USD prices are display amounts; checkout uses the approved fixed INR prices in paise. `PREMIUM_PLAN_OVERRIDES` (optional JSON object, keyed by paid plan ID) accepts `priceCents`, `pricePaise`, `durationUnit`, `durationCount`, `devices`, and `profiles`. Do not rewrite previous entitlement snapshots when implementing purchase fulfillment.
+
+Configure `PREMIUM_DISCOUNT_CODES` as a server-only JSON mapping of uppercase codes to integer discounts between 1 and 100. Never commit actual code values. A 100% code selects Permanent only; a valid quote is not an entitlement. Codes are checked server-side, rate-limited via the existing Redis connection, and never returned in API responses. Renew the master code before public release and restrict its redemption in the eventual account flow.
+
+Checkout and Google authentication are visibly disabled until real hosted checkout adapters, verified server-side payment status, one-time claims, OAuth, device/profile management, server-side entitlement enforcement and Tour delivery are complete. Payment return parameters and UI quotes must never grant premium access. Test mode is required before setting up live payments. No live payment or login is performed by this stage.
+
