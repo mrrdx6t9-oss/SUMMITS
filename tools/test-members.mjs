@@ -43,14 +43,31 @@ assert.equal(res.status,200);assert.equal((await res.json()).inviteDelivery.coun
 assert.equal(calls.at(-2).op,"invite-batch");assert.equal(calls.at(-2).input.items.length,2);
 assert.equal((await handler(post({action:"invite-batch",emails:["invalid"]},{cookie:session}))).status,400);
 assert.equal((await handler(post({action:"mark-invites",emailStatus:"submitted"},{cookie:session}))).status,400);
-let sent;
-const emailEnv={SUMMITS_EMAIL_API_KEY:"test-only",SUMMITS_EMAIL_FROM:"SUMMITS <test@example.com>",SUMMITS_AUTH_ORIGIN:origin};
+const emailEnv={SUMMITS_GMAIL_CLIENT_ID:"test-client",SUMMITS_GMAIL_CLIENT_SECRET:"test-secret",SUMMITS_GMAIL_REFRESH_TOKEN:"test-token",SUMMITS_GMAIL_SENDER:"test.sender@gmail.com",SUMMITS_AUTH_ORIGIN:origin};
 const recipients=[{email:"friend@gmail.com",invitationId:"one"},{email:"friend2@gmail.com",invitationId:"two"}];
-assert.equal(await sendInvitationEmails(emailEnv,"owner@gmail.com",recipients,async(url,options)=>{
-  sent=JSON.parse(options.body);assert.equal(url,"https://api.resend.com/emails/batch");assert.match(options.headers["Idempotency-Key"],/^summits-invite\/[a-f0-9]{64}$/);
-  return new Response(JSON.stringify({data:[{id:"one"},{id:"two"}]}));
-}),"submitted");
-assert.equal(sent.length,2);assert.deepEqual(sent[0].to,["friend@gmail.com"]);assert.match(sent[0].text,/owner@gmail.com has invited you/);assert.ok(sent[0].text.includes(origin+"/?membership=invite"));
+const sent=[];
+const sendFake=async(url,options)=>{
+  if(url==="https://oauth2.googleapis.com/token"){
+    assert.equal(options.body.get("grant_type"),"refresh_token");
+    assert.equal(options.body.get("refresh_token"),"test-token");
+    return new Response(JSON.stringify({access_token:"test-access",scope:"https://www.googleapis.com/auth/gmail.send"}));
+  }
+  assert.equal(url,"https://gmail.googleapis.com/gmail/v1/users/test.sender%40gmail.com/messages/send");
+  assert.equal(options.headers.Authorization,"Bearer test-access");
+  const message=Buffer.from(JSON.parse(options.body).raw,"base64url").toString("utf8");
+  const [headers,body]=message.split("\r\n\r\n");
+  assert.match(headers,/From: SUMMITS <test.sender@gmail.com>/);
+  const text=Buffer.from(body,"base64").toString("utf8");
+  assert.match(text,/owner@gmail.com has invited you/);assert.ok(text.includes(origin+"/?membership=invite"));
+  sent.push(headers);
+  return new Response(JSON.stringify({id:"test-message"}));
+};
+const result=await sendInvitationEmails(emailEnv,"owner@gmail.com",recipients,sendFake);
+assert.equal(result.status,"submitted");assert.equal(result.submitted,2);
+assert.equal(sent.length,2);assert.match(sent[0],/To: friend@gmail.com/);assert.match(sent[1],/To: friend2@gmail.com/);assert.ok(!sent[0].includes("friend2@gmail.com"));
+let n=0;
+const partial=await sendInvitationEmails(emailEnv,"owner@gmail.com",recipients,async(url,o)=>url.includes("oauth2.googleapis.com")?sendFake(url,o):++n===1?new Response(JSON.stringify({id:"one"})):new Response("Error",{status:429}));
+assert.equal(partial.status,"partial");assert.equal(partial.submitted,1);assert.deepEqual(partial.items.map(x=>x.emailStatus),["submitted","failed"]);
 assert.equal(await sendInvitationEmails(emailEnv,"owner@gmail.com",recipients,async()=>new Response("Error",{status:429})),"failed");
 assert.equal(await sendInvitationEmails({},"owner@gmail.com",recipients),"not-configured");
 assert.equal((await handler(post({action:"verify-payment"},{cookie:session}))).status,400);

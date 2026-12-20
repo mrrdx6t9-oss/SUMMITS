@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from "react";
 
 export async function memberRequest(payload){
-  const r=await fetch("/api/member",{credentials:"same-origin",cache:"no-store",signal:AbortSignal.timeout(15000),...(payload?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}:{})});
+  const r=await fetch("/api/member",{credentials:"same-origin",cache:"no-store",signal:AbortSignal.timeout(payload?.action?.startsWith("invite")?35000:15000),...(payload?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}:{})});
   const data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.error||"Membership service unavailable.");
   return data;
 }
@@ -16,8 +16,8 @@ export function Membership({member,onChange,onLearning,onError,busy,setBusy}){
     setBusy(true);onError("");
     try{const result=await memberRequest(payload);onChange(payload.action==="logout"?null:result);
       if(result.inviteDelivery){
-        const {status,count}=result.inviteDelivery;
-        setInviteNotice(status==="submitted"?count+" invitation email"+(count===1?"":"s")+" submitted for delivery.":count+" account"+(count===1?"":"s")+" authorized. Email "+(status==="not-configured"?"service not configured.":"could not be sent.")+" Share the invite link manually.");
+        const {status,count,submitted}=result.inviteDelivery;
+        setInviteNotice(status==="submitted"?count+" invitation email"+(count===1?"":"s")+" submitted for delivery.":status==="partial"?submitted+" of "+count+" invitation emails submitted. Share the link manually with the others.":count+" account"+(count===1?"":"s")+" authorized. Email "+(status==="not-configured"?"service not configured.":"could not be sent.")+" Share the invite link manually.");
       }
       return true}
     catch(e){onError(e.message);return false}

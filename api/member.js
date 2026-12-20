@@ -86,10 +86,12 @@ export function createMemberHandler({env=process.env,store,oauthFinish=googleFin
       if(body.action==="invite"||body.action==="invite-batch"){
         // Only a successful atomic invitation permits notification. Email failure
         // never rolls back access or falsely reports a successful send.
-        let emailStatus="failed";
-        try{emailStatus=await sendInvites(env,result.email,input.items,fetcher)}catch{}
-        const updated=await db.transition("mark-invites",{session:input.session,items:input.items,emailStatus},clock()).catch(()=>null);
-        return json({...((updated&&!updated.error&&updated.accounts)?updated:result),inviteDelivery:{status:emailStatus,count:input.items.length}});
+        let delivery="failed";
+        try{delivery=await sendInvites(env,result.email,input.items,fetcher)}catch{}
+        const status=typeof delivery==="string"?delivery:delivery.status;
+        const items=typeof delivery==="string"?input.items.map(item=>({...item,emailStatus:status})):delivery.items;
+        const updated=await db.transition("mark-invites",{session:input.session,items,emailStatus:status},clock()).catch(()=>null);
+        return json({...((updated&&!updated.error&&updated.accounts)?updated:result),inviteDelivery:{status,count:input.items.length,submitted:typeof delivery==="string"?(status==="submitted"?input.items.length:0):delivery.submitted}});
       }
       return json(result,200,body.action==="logout"?authCookie(memberCookieName,"",0,request):undefined);
     }catch{

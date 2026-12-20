@@ -121,7 +121,7 @@ elseif op=="mark-invites" then
   if a.role~="owner" then return fail("Only the owner can manage invitations.",403) end
   for _,item in ipairs(input.items) do
     local target=m.accounts[item.emailKey]
-    if target and target.invitationId==item.invitationId then target.emailStatus=input.emailStatus end
+    if target and target.invitationId==item.invitationId then target.emailStatus=item.emailStatus or input.emailStatus end
   end
 elseif op=="remove" then
   if a.role~="owner" then return fail("Only the owner can remove accounts.",403) end
