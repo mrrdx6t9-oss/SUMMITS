@@ -30,6 +30,7 @@ local ttl = tonumber(ARGV[3])
 local codeOk = ARGV[4] == "1"
 local maxRequests = tonumber(ARGV[5])
 local maxDaily = tonumber(ARGV[6])
+local maxResearch = tonumber(ARGV[7])
 local raw = redis.call("GET", KEYS[1])
 local s
 if raw then
@@ -55,11 +56,17 @@ if action == "unlock" then
   s.attempts=s.attempts+1
   if not codeOk then save(); return cjson.encode({error="Incorrect access code.",status=403}) end
   s.extended=true; s.expiresAt=now+300000; save()
-elseif action == "chat" or action == "quiz" then
+elseif action == "chat" or action == "quiz" or action == "research" then
   if now>=s.expiresAt then return cjson.encode({error="Your access has expired.",status=403,expired=true}) end
   if s.requests>=maxRequests then return cjson.encode({error="Your AI request limit has been reached.",status=429}) end
   local total=tonumber(redis.call("GET",KEYS[3]) or "0")
   if total>=maxDaily then return cjson.encode({error="Today's AI capacity has been reached. Try tomorrow.",status=429}) end
+  if action == "research" then
+    local used=tonumber(redis.call("GET",KEYS[4]) or "0")
+    if used>=maxResearch then return cjson.encode({error="Today’s web research limit has been reached. Turn off Research web to continue chatting.",status=429}) end
+    local researchCount=redis.call("INCR",KEYS[4])
+    if researchCount==1 then redis.call("EXPIRE",KEYS[4],172800) end
+  end
   local next=redis.call("INCR",KEYS[3])
   if next==1 then redis.call("EXPIRE",KEYS[3],172800) end
   s.requests=s.requests+1; save()
@@ -81,8 +88,8 @@ export function makeRedisStore(env, fetcher = fetch) {
     const response = await fetcher(endpoint, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(["EVAL", redisTransition, 3, ns + id, ns + "new:" + ipKey + ":" + hourly, ns + "ai:" + day,
-        action, String(now), String(RETENTION), codeOk ? "1" : "0", "12", String(Math.max(1, Math.min(500, Number(env.PEBBLE_DAILY_LIMIT) || 60)))]),
+      body: JSON.stringify(["EVAL", redisTransition, 4, ns + id, ns + "new:" + ipKey + ":" + hourly, ns + "ai:" + day, ns + "research:" + day,
+        action, String(now), String(RETENTION), codeOk ? "1" : "0", "12", String(Math.max(1, Math.min(500, Number(env.PEBBLE_DAILY_LIMIT) || 60))), String(Math.max(1,Math.min(10,Number(env.PEBBLE_RESEARCH_DAILY_LIMIT)||10)))]),
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) throw new Error("Session storage unavailable.");

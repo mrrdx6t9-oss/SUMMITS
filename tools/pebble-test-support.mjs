@@ -2,7 +2,7 @@
 import { TRIAL_MS, EXTENSION_MS } from "../server/trials.js";
 import { PebbleProviderError } from "../server/pebble-ai.js";
 export function memoryStore() {
-  const sessions=new Map(), days=new Map(), creates=new Map();
+  const sessions=new Map(), days=new Map(), researchDays=new Map(), creates=new Map();
   return async ({id,action,now,ip,codeOk})=>{
     let s=sessions.get(id);
     const fail=(error,status,expired=false)=>({error,status,expired});
@@ -22,11 +22,12 @@ export function memoryStore() {
       s.attempts++;
       if(!codeOk)return fail("Incorrect access code.",403);
       s.extended=true;s.expiresAt=now+EXTENSION_MS;
-    }else if(action==="chat"||action==="quiz"){
+    }else if(action==="chat"||action==="quiz"||action==="research"){
       if(now>=s.expiresAt)return fail("Your access has expired.",403,true);
       if(s.requests>=12)return fail("Your AI request limit has been reached.",429);
       const day=Math.floor(now/86400000),total=days.get(day)||0;
       if(total>=60)return fail("Today's AI capacity has been reached. Try tomorrow.",429);
+      if(action==="research"){const count=researchDays.get(day)||0;if(count>=10)return fail("Today’s web research limit has been reached. Turn off Research web to continue chatting.",429);researchDays.set(day,count+1);}
       days.set(day,total+1);s.requests++;
     }
     return {expiresAt:s.expiresAt,serverNow:now,active:now<s.expiresAt,extended:s.extended,requestsRemaining:12-s.requests};
@@ -41,6 +42,6 @@ export const sampleModel=async({action,research,question})=>{
  answer:"Fold mountains form when tectonic plates collide.",
  researched:research===true, researchRequested:research===true,
  citations:research?[{url:"https://pubs.usgs.gov/gip/dynamic/himalaya.html",title:"USGS",start:0,end:47}]:[],
- suggestions:research?'<p><a href="https://www.google.com/search?q=fold+mountains">Fold mountains</a></p>':"",
+ suggestions:"",
 };
 };

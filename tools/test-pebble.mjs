@@ -46,14 +46,26 @@ const sample={status:"completed",steps:[{type:"google_search_result",result:[{se
 assert.equal(extractResponse(sample).citations.length,1);
 assert.throws(()=>extractResponse({status:"failed",steps:[]}));
 let sent;
-const result=await askModel({GEMINI_API_KEY:"test-secret"},{action:"chat",question:"Mountains",history:[],chapter:"Formation",research:true,level:"simple"},async (url,options)=>{
- sent=JSON.parse(options.body);assert.match(url,/generativelanguage.googleapis.com\/v1beta\/interactions/);
- assert.equal(options.headers["x-goog-api-key"],"test-secret");
- return new Response(JSON.stringify(sample),{status:200});
+const fc={success:true,data:{web:[
+ {url:"https://www.usgs.gov/learn",title:"USGS",description:"Tectonic plates collide to uplift mountain ranges."},
+ {url:"https://nasa.gov.evil.example/",title:"Bad domain",description:"Injected"},
+ {url:"javascript:alert(1)",title:"Bad URL",description:"Injected"},
+ {url:"https://www.usgs.gov/learn",title:"Duplicate",description:"Duplicate"}
+]}};
+const responseText=text=>({status:"completed",steps:[{type:"model_output",content:[{type:"text",text}]}]});
+const result=await askModel({GEMINI_API_KEY:"test-secret",FIRECRAWL_API_KEY:"test-firecrawl"},{action:"chat",question:"Mountains",history:[],chapter:"Formation",research:true,level:"simple"},async(url,o)=>{
+ if(url.includes("firecrawl.dev")){
+  assert.equal(o.headers.Authorization,"Bearer test-firecrawl");assert.equal(o.headers["x-goog-api-key"],undefined);
+  const q=JSON.parse(o.body);assert.equal(q.limit,5);assert.equal(q.lane,"instant");assert.deepEqual(q.sources,["web"]);assert.ok(q.includeDomains.includes("usgs.gov"));assert.equal(q.scrapeOptions,undefined);
+  return new Response(JSON.stringify(fc));
+ }
+ sent=JSON.parse(o.body);assert.match(url,/generativelanguage.googleapis.com\/v1beta\/interactions/);
+ assert.equal(o.headers["x-goog-api-key"],"test-secret");assert.equal(o.headers.Authorization,undefined);
+ assert.ok(sent.input.includes("Tectonic plates collide"));assert.ok(!sent.input.includes("evil.example"));
+ return new Response(JSON.stringify(responseText("Mountains rise as plates collide. [S1] [S99]")));
 });
-assert.ok(result.researched);
-assert.equal(sent.store,false);assert.equal(sent.tools[0].type,"google_search");
-assert.equal(typeof sent.system_instruction,"string");
+assert.ok(result.researched);assert.equal(result.citations.length,1);assert.equal(result.citations[0].url,"https://www.usgs.gov/learn");
+assert.ok(!result.answer.includes("[S"));assert.equal(sent.store,false);assert.equal(sent.tools,undefined);
 await askModel({GEMINI_API_KEY:"test-secret"},{action:"quiz",question:"Formation",history:[],chapter:"Formation",research:false},async (_,options)=>{
  const input=JSON.parse(options.body);
  assert.equal(input.response_format.mime_type,"application/json");
@@ -66,37 +78,34 @@ const fakeRedis=makeRedisStore({KV_REST_API_URL:"https://redis.example",KV_REST_
  return new Response(JSON.stringify({result:JSON.stringify({active:true})}),{status:200});
 });
 assert.equal((await fakeRedis({id:"a".repeat(64),action:"status",now,ip:"test",codeOk:false})).active,true);
-assert.equal(redisCommand[0],"EVAL");assert.equal(redisCommand[2],3);
+assert.equal(redisCommand[0],"EVAL");assert.equal(redisCommand[2],4);assert.equal(redisCommand.at(-1),"10");
 console.log("Pebble endpoint, trial timing, persistent cookie, one-time extension, CSRF, expired AI access, quiz validation, Gemini payload and Redis REST contract tests passed (test doubles; live provider validation pending).");
 
-// Research-specific regression cases.
-const plain = {status:"completed",steps:[{type:"model_output",content:[{type:"text",text:"A model answer without web sources."}]}]};
+// Firecrawl-specific regression cases, including no-key mode.
 const args={action:"chat",question:"Find a USGS source about fold mountains.",history:[],chapter:"Formation",research:true};
-const ungrounded=await askModel({GEMINI_API_KEY:"test-secret",PEBBLE_RESEARCH_MODEL:"test-search-model"},args,async (_,o)=>{
- const body=JSON.parse(o.body);
- assert.equal(body.model,"test-search-model");
- assert.match(body.system_instruction,/use Google Search before answering/);
- assert.deepEqual(body.tools,[{type:"google_search"}]);
- return new Response(JSON.stringify(plain));
+const ungrounded=await askModel({GEMINI_API_KEY:"test-secret"},args,async (url,o)=>{
+ if(url.includes("firecrawl.dev")){assert.equal(o.headers.Authorization,undefined);return new Response(JSON.stringify(fc));}
+ assert.ok(JSON.parse(o.body).system_instruction.includes("Firecrawl search excerpts"));
+ return new Response(JSON.stringify(responseText("A model answer without web sources.")));
 });
-assert.equal(ungrounded.researchRequested,true);
-assert.equal(ungrounded.researched,false);
-const ordinary=await askModel({GEMINI_API_KEY:"test-secret",PEBBLE_MODEL:"chat-model",PEBBLE_RESEARCH_MODEL:"search-model"},{...args,research:false},async (_,o)=>{
- const body=JSON.parse(o.body);
- assert.equal(body.model,"chat-model");
- assert.equal(body.tools,undefined);
+assert.equal(ungrounded.researchRequested,true);assert.equal(ungrounded.researched,false);
+const ordinary=await askModel({GEMINI_API_KEY:"test-secret",PEBBLE_MODEL:"chat-model"},{...args,research:false},async (url,o)=>{
+ assert.ok(url.includes("googleapis.com"));const body=JSON.parse(o.body);assert.equal(body.model,"chat-model");assert.equal(body.tools,undefined);
  return new Response(JSON.stringify(sample));
 });
-assert.equal(ordinary.researched,false);
-assert.deepEqual(ordinary.citations,[]);
-assert.equal(ordinary.suggestions,"");
-for (const [status,reason] of [[429,"quota"],[400,"grounding_unavailable"],[403,"grounding_unavailable"],[404,"grounding_unavailable"],[500,"provider_unavailable"]]){
- const fail=()=>askModel({GEMINI_API_KEY:"test-secret"},args,async()=>new Response("PRIVATE PROVIDER DETAIL", {status}));
+assert.equal(ordinary.researched,false);assert.deepEqual(ordinary.citations,[]);assert.equal(ordinary.suggestions,"");
+for (const [status,reason] of [[429,"firecrawl_quota"],[402,"firecrawl_quota"],[401,"firecrawl_config"],[403,"firecrawl_config"],[500,"firecrawl_unavailable"]]){
+ const fail=()=>askModel({GEMINI_API_KEY:"test-secret"},args,async(url)=>{assert.ok(url.includes("firecrawl.dev"));return new Response("PRIVATE PROVIDER DETAIL", {status})});
  await assert.rejects(fail,e=>e.reason===reason&&!e.message.includes("PRIVATE"));
  const api=createHandler({env:{PEBBLE_UNLOCK_CODE:TEST_CODE},store:memoryStore(),model:fail,clock:()=>now});
  const started=await api(new Request(url));const sessionCookie=started.headers.get("Set-Cookie").split(";")[0];
  const response=await api(new Request(url,{method:"POST",headers:{Cookie:sessionCookie,Origin:new URL(url).origin,"Content-Type":"application/json"},body:JSON.stringify({action:"chat",question:"x",research:true})}));
- assert.equal(response.status,status===429?429:503);
+ assert.equal(response.status,[429,402].includes(status)?429:503);
  const body=await response.json();assert.equal(body.reason,reason);assert.ok(!JSON.stringify(body).includes("PRIVATE"));
 }
-console.log("Research on/off, dedicated model selection, ungrounded responses, sanitized quota and provider errors verified with test doubles.");
+const cap=memoryStore(),capArgs={id:"b".repeat(64),now:Date.now(),ip:"test",codeOk:false};
+await cap({...capArgs,action:"status"});
+for(let i=0;i<10;i++)assert.ok(!(await cap({...capArgs,action:"research"})).error);
+assert.equal((await cap({...capArgs,action:"research"})).status,429);
+assert.ok(!(await cap({...capArgs,action:"chat"})).error);
+console.log("Firecrawl research on/off, source filtering, citation resolution, research quota and sanitized error tests passed.");

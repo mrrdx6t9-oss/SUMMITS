@@ -51,7 +51,7 @@ try {
   await page.getByRole("checkbox",{name:"Research web"}).check();
   await page.getByRole("textbox",{name:"Ask Pebble"}).fill("Test ungrounded answer");
   await page.getByRole("button",{name:"Send",exact:true}).click();
-  await page.getByText(/Google Search did not return verified citations/).waitFor();
+  await page.getByText(/Web research did not return verified citations/).waitFor();
   await page.getByRole("textbox",{name:"Ask Pebble"}).fill("Test unavailable research");
   await page.getByRole("button",{name:"Send",exact:true}).click();
   await page.getByText("Web research quota is currently unavailable.",{exact:true}).waitFor();

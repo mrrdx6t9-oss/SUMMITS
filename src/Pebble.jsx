@@ -59,7 +59,7 @@ function InlineSources({message}) {
     pos=c.end;
   });
   spans.push(message.content.slice(pos));
-  return <>{message.researchRequested&&<p className="pebble-muted" role="status">{message.researched?"Web-researched answer":"Google Search did not return verified citations for this answer. It may rely on model knowledge."}</p>}<p className="pebble-answer">{spans}</p>
+  return <>{message.researchRequested&&<p className="pebble-muted" role="status">{message.researched?"Web-researched answer":"Web research did not return verified citations for this answer. It may rely on model knowledge."}</p>}<p className="pebble-answer">{spans}</p>
     {refs.length>0&&<div className="pebble-sources"><strong>Sources</strong>{refs.map((c,i)=><a href={c.url} key={i} target="_blank" rel="noreferrer">{i+1}. {c.title} ↗</a>)}</div>}
     {message.suggestions&&<iframe title="Google Search suggestions" className="google-suggestions" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer" srcDoc={'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data: https:; base-uri \'none\'; form-action \'none\'"><base target="_blank">'+message.suggestions}/>}
   </>;

@@ -33,7 +33,7 @@ export function createHandler({env=process.env, store, model, clock=Date.now}={}
       if (ai && (!question || question.length>1200)) return json({error:"Enter a question of 1–1,200 characters."},400);
       const history = Array.isArray(body.history) ? body.history.slice(-6).filter(m=>m && ["user","assistant"].includes(m.role) && typeof m.content==="string").map(m=>({role:m.role,content:m.content.slice(0,1800)})) : [];
       const now=clock();
-      const state=await sessionStore({id,action:operation,now,ip:(request.headers.get("x-vercel-forwarded-for")||"unknown").split(",")[0],codeOk:operation==="unlock" && correctCode(body.code,env.PEBBLE_UNLOCK_CODE)});
+      const state=await sessionStore({id,action:operation==="chat" && body.research===true?"research":operation,now,ip:(request.headers.get("x-vercel-forwarded-for")||"unknown").split(",")[0],codeOk:operation==="unlock" && correctCode(body.code,env.PEBBLE_UNLOCK_CODE)});
       if (state.error) return json({error:state.error,expired:state.expired===true},state.status||400);
       const status={...state,aiAvailable:Boolean(env.GEMINI_API_KEY||model)};
       if (!ai) return json(status,200,cookieFor(id,request));
