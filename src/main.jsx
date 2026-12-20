@@ -9,6 +9,7 @@ import "@fontsource/jetbrains-mono/latin-400.css";
 import "./styles.css";
 import "./seasons.css";
 import "./pebble.css";
+import "./downloads.css";
 import { TrialGate } from "./TrialGate";
 import { Pebble, Crown } from "./Pebble";
 import { seasons, SeasonDial, Year, PhotoCredits } from "./Seasons";
@@ -559,6 +560,7 @@ function App({remaining,access,refresh,openPremium,freeLearningRequest}) {
             <Story climate={climate} {...{ page, reduced, scrollTo }} />
           </React.Suspense>
         )}
+        {page===3&&<section className="section app-invite"><div><small>FOUR SEASONS / LEARNING</small><h2>Take the mountain with you.</h2><p>Continue your expedition on Android or Windows. The app download and offline field journal are free; online learning keeps your existing access plan.</p><a href="/downloads.html">Explore downloads ↗</a></div><img src="/app-icons/icon-512.png" alt="Four Seasons app icon" width="180" height="180" loading="lazy"/></section>}
         <section className="section refs">
           <h2>Sources</h2>
           {sources[page].map(([title, url], i) => (

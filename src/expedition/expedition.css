@@ -58,3 +58,30 @@ dialog.pebble-panel.fs-fullscreen{inset:0!important;width:100vw!important;height
 .fs-mobile-classic{display:none}.fs-cert-badges .fs-medal{width:26px}@media(max-width:680px){.fs-mobile-classic{display:inline-flex}.fs-cert-badges .fs-medal{width:19px}}
 
 @media(min-width:1201px) and (max-height:1000px){.fs-content{padding:28px 32px;gap:16px}.fs-welcome h1{font-size:54px}.fs-map{height:clamp(365px,calc(100dvh - 445px),510px);min-height:365px}.fs-sidebar{scrollbar-width:thin}.fs-metric{padding:12px}.fs-map-heading h2{font-size:28px}}
+
+/* A dedicated field-kit layout: readable cards, persistent mobile navigation,
+   and the same evidence-based map and medal artwork. */
+.fs-card{box-shadow:0 8px 28px #00000012}
+.fs-welcome h1 em{color:var(--fs-accent)}
+.fs-topbar{box-shadow:0 5px 24px #0002}
+.fs-bottom-nav,.fs-mobile-menu{display:none!important}
+.fs-download-card{display:flex;flex-direction:row;align-items:center;gap:24px;padding:26px}
+.fs-download-card img{border-radius:20px;flex:none}
+.fs-download-card a.fs-primary,.fs-download-card a.fs-secondary{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.fs-download-card h3{margin-bottom:8px}.fs-download-card p{margin-bottom:16px}
+@media(max-width:680px){
+ .fs-workspace{position:relative}
+ .fs-sidebar{display:none!important}
+ .fs-bottom-nav{position:relative!important;display:flex!important;flex:none;justify-content:space-around;align-items:center;gap:0!important;padding:6px 6px max(6px,env(safe-area-inset-bottom))!important;width:100%!important;transform:none!important;background:#11252b!important;border-top:1px solid #a3c8bf35;z-index:15}
+ .fs-bottom-nav button{display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;border:0;background:transparent;border-radius:9px;min-height:52px;flex:1;color:#a8bdb7;font-size:11px!important}
+ .fs-bottom-nav button.active{color:var(--fs-accent);background:#ffffff0a}
+ .fs-mobile-menu{display:block!important;position:absolute;inset:auto 10px 66px;z-index:20;max-height:65%;overflow:auto;background:#132a31;border:1px solid #819f8a66;box-shadow:0 12px 30px #0008;border-radius:14px;padding:9px}
+ .fs-mobile-menu nav{display:grid!important;grid-template-columns:1fr 1fr;position:static!important;width:auto!important;transform:none!important;background:transparent!important;padding:0!important;gap:6px!important}
+ .fs-mobile-menu button{display:flex;align-items:center;gap:9px;min-height:48px;border:1px solid #ffffff18;background:#ffffff06;padding:8px;border-radius:7px;text-align:left;font-size:12px!important}
+ .fs-mobile-menu button[aria-current]{color:var(--fs-accent);border-color:var(--fs-accent)}
+ .fs-mobile-menu svg{flex:none}
+ .fs-download-card{flex-direction:column;align-items:flex-start}
+ .fs-content{padding-bottom:24px}
+ .fs-top-metrics span:nth-child(2){display:none}
+}
+@media print{.fs-bottom-nav,.fs-mobile-menu{display:none!important}}

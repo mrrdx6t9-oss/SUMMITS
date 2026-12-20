@@ -38,6 +38,7 @@ export function TrialGate({children}) {
   const active=useRef(false);
   const version=useRef(0);
   const lockRef=useRef(null);
+  const appLaunch=useRef(new URLSearchParams(location.search).get("workspace")==="learning");
   const unlocking=useRef(false);
   const apply=useCallback((data)=>{
     const duration=data.unlimited===true ? Infinity : Math.max(0,data.expiresAt-data.serverNow);
@@ -96,6 +97,12 @@ export function TrialGate({children}) {
   };
 
   const activeAccess=Boolean(access?.active&&remaining>0);
+  useEffect(()=>{
+    if(!access||!appLaunch.current||premiumIntent?.authResult)return;
+    appLaunch.current=false;
+    if(activeAccess&&access.member?.active){setFreeLearningRequest(n=>n+1);setPremiumIntent(null);}
+    else setPremiumIntent({mode:"learning",season:"winter"});
+  },[access,activeAccess,premiumIntent?.authResult]);
   return <>{activeAccess?children({remaining,access,refresh,openPremium:setPremiumIntent,freeLearningRequest}):<main ref={lockRef} tabIndex="-1" className="trial-lock" aria-labelledby="trial-title">
     <div className="trial-card">
       <a className="trial-brand" href="#home"><img src="./mark.svg" alt="" width="44" height="33"/> SUMMITS</a>
@@ -115,7 +122,7 @@ export function TrialGate({children}) {
       {error&&<p role="alert" className="pebble-error">{error}</p>}
       {!access&&error&&<button className="trial-retry" onClick={refresh}>Try again</button>}
       <button type="button" className="trial-premium-button" onClick={()=>setPremiumIntent({mode:"access",season:"winter"})}>Explore Premium</button>
-      <small>Interactive mountain atlas · Ritam Bag</small>
+      <a href="/downloads.html" className="trial-download-link">Free FOUR SEASONS downloads ↗</a><small>Interactive mountain atlas · Ritam Bag</small>
     </div>
   </main>}
     {premiumIntent&&<PremiumGateway intent={premiumIntent} access={access} remaining={remaining} onClose={()=>setPremiumIntent(null)} onMembershipChange={refresh} onLearning={async()=>{await refresh();setPremiumIntent(null);setFreeLearningRequest(n=>n+1)}} onFree={mode=>{if(!activeAccess)return;setPremiumIntent(null);if(mode==="learning")setFreeLearningRequest(n=>n+1);}}/>}
