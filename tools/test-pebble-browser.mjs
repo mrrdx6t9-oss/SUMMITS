@@ -79,6 +79,12 @@ try {
   await page.getByLabel("Special expedition code").fill("TEST-QUARTER");
   await page.getByRole("button",{name:"Apply",exact:true}).click();
   await page.getByText("25% discount applied.",{exact:false}).waitFor();
+  await page.getByRole("button",{name:"Generate test QR",exact:true}).click();
+  await page.getByRole("img",{name:"Scannable test QR, no real payment"}).waitFor();
+  assert.ok((await page.locator(".premium-qr-copy").innerText()).includes("₹33.75"));
+  assert.ok((await page.locator(".premium-qr-copy").innerText()).includes("NO REAL PAYMENT"));
+  await page.getByRole("button",{name:/^Temporary II/}).click();
+  assert.equal(await page.locator(".premium-qr-panel").count(),0);
   await page.getByLabel("Special expedition code").fill("TEST-MASTER");
   await page.getByRole("button",{name:"Apply",exact:true}).click();
   await page.getByRole("button",{name:"Claim with Google"}).waitFor();

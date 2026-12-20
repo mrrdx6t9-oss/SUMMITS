@@ -44,6 +44,28 @@ assert.equal((await handler(post("TEST-MASTER","https://example.test","claim")))
 assert.equal((await createPremiumHandler({env,limiter:async()=>false})(post("TEST-50"))).status,429);
 assert.equal((await createPremiumHandler({env:{},limiter:async()=>true})(post("TEST-50"))).status,503);
 assert.equal((await createPremiumHandler({env,limiter:async()=>{throw Error("private")}})(post("TEST-50"))).status,503);
+function qrRequest(planId,code="",extra={}){
+  return new Request(url,{method:"POST",headers:{origin:"https://example.test","content-type":"application/json"},body:JSON.stringify({action:"test-qr",planId,code,...extra})});
+}
+const qr1=await (await handler(qrRequest("temporary-i","TEST-75",{amountPaise:1}))).json();
+assert.equal(qr1.mode,"test");assert.equal(qr1.currency,"INR");
+assert.equal(qr1.amountPaise,1125);assert.equal(qr1.planId,"temporary-i");
+assert.ok(qr1.expiresAt>Date.now());assert.ok(qr1.expiresAt<=Date.now()+300000);
+assert.match(qr1.reference,/^[a-f0-9-]{36}$/);
+assert.ok(qr1.matrix.every(row=>row.length===qr1.matrix.length&&/^[01]+$/.test(row)));
+assert.ok(!JSON.stringify(qr1).includes("TEST-75"));
+const qr2=await (await handler(qrRequest("temporary-i","TEST-75"))).json();
+assert.notEqual(qr1.reference,qr2.reference);assert.notDeepEqual(qr1.matrix,qr2.matrix);
+const regular=await (await handler(qrRequest("permanent"))).json();
+assert.equal(regular.amountPaise,225000);
+assert.equal((await handler(qrRequest("free"))).status,400);
+assert.equal((await handler(qrRequest("unknown"))).status,400);
+assert.equal((await handler(qrRequest("permanent","TEST-MASTER"))).status,400);
+assert.equal((await handler(qrRequest("temporary-i","wrong"))).status,403);
+assert.equal((await createPremiumHandler({env,limiter:async()=>false})(qrRequest("temporary-i"))).status,429);
+assert.equal((await createPremiumHandler({env:{},limiter:async()=>true})(qrRequest("temporary-i","TEST-75"))).status,503);
+assert.equal((await createPremiumHandler({env:{},limiter:async()=>true})(qrRequest("temporary-i"))).status,200);
+assert.equal((await handler(qrRequest("temporary-i","",{action:"verify-payment"}))).status,400);
 let hits=0;
 const limiter=makeQuoteLimiter({KV_REST_API_URL:"https://redis.example.test",KV_REST_API_TOKEN:"fixture"},async(endpoint,options)=>{
   const command=JSON.parse(options.body);
@@ -52,4 +74,4 @@ const limiter=makeQuoteLimiter({KV_REST_API_URL:"https://redis.example.test",KV_
 });
 for(let i=0;i<8;i++)assert.equal(await limiter(post("x")),true);
 assert.equal(await limiter(post("x")),false);
-console.log("Premium catalog, INR totals, discount semantics, config validation, rate limit, CSRF and fail-closed checks passed.");
+console.log("Premium catalog, INR totals, discount semantics, config validation, rate limit, CSRF, test QR generation and fail-closed checks passed.");

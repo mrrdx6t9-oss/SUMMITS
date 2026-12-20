@@ -156,5 +156,11 @@ The catalog is owned by `/api/premium`, implemented by `server/premium-catalog.j
 
 Configure `PREMIUM_DISCOUNT_CODES` as a server-only JSON mapping of uppercase codes to integer discounts between 1 and 100. Never commit actual code values. A 100% code selects Permanent only; a valid quote is not an entitlement. Codes are checked server-side, rate-limited via the existing Redis connection, and never returned in API responses. Renew the master code before public release and restrict its redemption in the eventual account flow.
 
-Checkout and Google authentication are visibly disabled until real hosted checkout adapters, verified server-side payment status, one-time claims, OAuth, device/profile management, server-side entitlement enforcement and Tour delivery are complete. Payment return parameters and UI quotes must never grant premium access. Test mode is required before setting up live payments. No live payment or login is performed by this stage.
+Real checkout and Google authentication are visibly disabled until real merchant checkout adapters, verified server-side payment status, one-time claims, OAuth, device/profile management, server-side entitlement enforcement and Tour delivery are complete. Payment return parameters and UI quotes must never grant premium access. Test mode is required before setting up live payments. No live payment or login is performed by this stage.
 
+
+### Test QR checkout
+
+The paid plan checkout generates a unique, non-payable test QR. `POST /api/premium` with action `test-qr` accepts only the plan ID and optional discount code; the server calculates the amount in INR paise, revalidates the code, and rate-limits generation. The client never supplies a payable amount. Every QR contains only a plainly marked test reference, plan, amount and five-minute display expiry. It is not a UPI URI or a merchant payment order. Scanning it cannot collect money or create an entitlement. No merchant credentials are required. QR modules remain high-contrast for scanning; the surrounding frame follows the atlas season.
+
+When connecting a merchant account, replace the test artifact with a provider-created fixed-amount single-use merchant QR, store the authoritative order and plan snapshot, and verify the unique payment server-side (including amount, currency, status, and reconciliation) before issuing a one-time Google account claim. Never treat a scan, a user-supplied receipt, or the test reference as proof of payment. Keep test and live merchant configurations separate.
