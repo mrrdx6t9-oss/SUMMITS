@@ -35,19 +35,36 @@ jobs:
           cp -r offline-dist/. apps/android/app/src/main/assets/
           cd apps/android
           gradle --no-daemon assembleDebug
+      - name: Upload built Android test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SUMMITS-Android-test-APK
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo udevadm settle
+          if [ ! -c /dev/kvm ] || [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "::error::KVM is unavailable on this runner; the APK was built, but emulator verification cannot proceed."
+            exit 1
+          fi
+          ls -l /dev/kvm
       - name: Install and launch test APK in emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
+          disable-linux-hw-accel: false
           disable-animations: true
-          script: adb install -r apps/android/app/build/outputs/apk/debug/app-debug.apk && adb shell am start -W -n com.summits.learning/.MainActivity && adb shell pidof com.summits.learning
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SUMMITS-Android-test-APK
-          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          script: |
+            adb install -r apps/android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -W -n com.summits.learning/.MainActivity
+            sleep 5
+            adb shell pidof com.summits.learning
   windows:
     runs-on: windows-latest
     timeout-minutes: 25
