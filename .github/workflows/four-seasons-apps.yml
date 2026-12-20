@@ -27,11 +27,14 @@ jobs:
       - name: Build and verify debug APK
         run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          python3 apps/prepare_offline_pack.py --platform android --originals
           gradle -p apps/android assembleDebug --no-daemon
           mkdir -p out/android
           cp apps/android/app/build/outputs/apk/debug/app-debug.apk out/android/Four-Seasons-preview.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs out/android/Four-Seasons-preview.apk
           test "$(stat -c%s out/android/Four-Seasons-preview.apk)" -lt 100000000
+          stat -c "APK bytes: %s" out/android/Four-Seasons-preview.apk
+          unzip -l out/android/Four-Seasons-preview.apk | grep "assets/academy/index.html"
           sha256sum out/android/Four-Seasons-preview.apk > out/android/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -49,9 +52,11 @@ jobs:
       - name: Publish and verify portable EXE
         shell: pwsh
         run: |
+          python apps/prepare_offline_pack.py --platform windows --originals
           dotnet publish apps/windows/FourSeasons.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out/windows
           if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
           $app = Get-Item out/windows/Four-Seasons-preview.exe
+          Write-Host "EXE bytes: $($app.Length)"
           if ($app.Length -ge 250000000) {throw "EXE exceeds size budget"}
           $magic = [System.IO.File]::OpenRead($app.FullName)
           try { if ($magic.ReadByte() -ne 0x4d -or $magic.ReadByte() -ne 0x5a) {throw "Not a Windows PE executable"} } finally {$magic.Dispose()}
@@ -63,4 +68,3 @@ jobs:
             out/windows/Four-Seasons-preview.exe
             out/windows/SHA256SUMS.txt
           if-no-files-found: error
-

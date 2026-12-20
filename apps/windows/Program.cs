@@ -5,7 +5,7 @@ using System.Windows.Forms;
 namespace FourSeasons;
 internal static class Program
 {
-    [STAThread] static void Main(){ApplicationConfiguration.Initialize();Application.Run(new FieldKit());}
+    [STAThread] static void Main(){ApplicationConfiguration.Initialize();Application.Run(new AcademyWindow());}
 }
 
 internal sealed class FieldKit : Form

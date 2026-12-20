@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node tools/inline.mjs",
+    "build": "vite build && node tools/inline.mjs && node tools/build-academy.mjs",
     "preview": "vite preview",
     "test": "node tools/verify.mjs && node tools/test-pebble.mjs && node tools/test-premium.mjs && node tools/test-members.mjs && node tools/test-expedition.mjs"
   },
@@ -21,4 +21,3 @@
     "vite": "7.3.8"
   }
 }
-
