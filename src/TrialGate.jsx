@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from "react";
 
 export async function pebbleRequest(payload) {
   const response = await fetch("/api/pebble", {
@@ -24,12 +24,12 @@ export function TrialGate({children}) {
   const [access,setAccess]=useState(null);
   const [remaining,setRemaining]=useState(0);
   const [error,setError]=useState("");
-  const [code,setCode]=useState("");
   const [busy,setBusy]=useState(false);
   const deadline=useRef(0);
   const active=useRef(false);
   const version=useRef(0);
   const lockRef=useRef(null);
+  const unlocking=useRef(false);
   const apply=useCallback((data)=>{
     const duration=Math.max(0,data.expiresAt-data.serverNow);
     deadline.current=performance.now()+duration;
@@ -39,6 +39,7 @@ export function TrialGate({children}) {
     setError("");
   },[]);
   const refresh=useCallback(async ()=>{
+    if(unlocking.current)return;
     const token=++version.current;
     try {
       const data=await pebbleRequest();
@@ -68,18 +69,21 @@ export function TrialGate({children}) {
     return ()=>{clearInterval(interval);clearInterval(poll);document.removeEventListener("visibilitychange",sync);window.removeEventListener("focus",sync);version.current++};
   },[refresh]);
 
-  useEffect(()=>{
-    if(access && !access.active){document.title="SUMMITS — Trial ended";lockRef.current?.focus();}
+  useLayoutEffect(()=>{
+    if(access && !access.active){document.title="SUMMITS — Trial ended";if(!lockRef.current?.contains(document.activeElement))lockRef.current?.focus();}
   },[access?.active]);
 
   const unlock=async(e)=>{
-    e.preventDefault();setError("");setBusy(true);
+    e.preventDefault();if(unlocking.current)return;
+    const code=String(new FormData(e.currentTarget).get("code")||"").trim();
+    if(!code){setError("Enter the access code.");return;}
+    unlocking.current=true;setError("");setBusy(true);
     const token=++version.current;
     try {
       const data=await pebbleRequest({action:"unlock",code});
-      if(version.current===token){apply(data);setCode("");}
+      if(version.current===token)apply(data);
     } catch(e){if(version.current===token)setError(e.message);}
-    finally {setBusy(false);}
+    finally {unlocking.current=false;setBusy(false);}
   };
 
   if(access?.active && remaining>0) return children({remaining,access,refresh});
@@ -94,8 +98,8 @@ export function TrialGate({children}) {
           <p>Enter the access code supplied by the project team to continue for five more minutes.</p>
           <form onSubmit={unlock} className="trial-form">
             <label htmlFor="trial-code">Access code</label>
-            <input id="trial-code" value={code} onChange={e=>setCode(e.target.value)} type="password" maxLength={100} autoComplete="off" required/>
-            <button type="submit" disabled={busy||!code.trim()}>{busy?"Checking…":"Unlock five more minutes"}</button>
+            <input id="trial-code" name="code" type="password" maxLength={100} autoComplete="off" required/>
+            <button type="submit" disabled={busy}>{busy?"Checking…":"Unlock five more minutes"}</button>
           </form>
         </>}
       </>: <p>{error?"The access service needs attention. Please try again later.":"Preparing your three-minute experience…"}</p>}

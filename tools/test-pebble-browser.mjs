@@ -6,16 +6,18 @@ const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 const server=spawn(process.execPath,["tools/pebble-browser-fixture.mjs"],{stdio:["ignore","pipe","inherit"]});
 let browser;
-const url="http://127.0.0.1:4174/";
+const url="http://127.0.0.1:"+(Number(process.env.PEBBLE_TEST_PORT)||4174)+"/";
 try {
  await new Promise((resolve,reject)=>{server.stdout.once("data",resolve);server.once("error",reject);server.once("exit",code=>reject(new Error("Fixture exited "+code)))});
  browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox","--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
- for (const mode of [{name:"desktop",viewport:{width:1440,height:900}},{name:"mobile",viewport:{width:390,height:844},isMobile:true,hasTouch:true},{name:"reduced",viewport:{width:360,height:800},reducedMotion:"reduce"}]){
+ for (const mode of [{name:"desktop",viewport:{width:1440,height:900}},{name:"mobile",viewport:{width:390,height:844},isMobile:true,hasTouch:true},{name:"reduced",viewport:{width:360,height:800},reducedMotion:"reduce"}].filter(m=>!process.env.PEBBLE_TEST_MODE||m.name===process.env.PEBBLE_TEST_MODE)){
   const ctx=await browser.newContext(mode);
   const page=await ctx.newPage();
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(url+"#home");await page.locator(".pebble-launch").waitFor();
   assert.equal(await page.locator(".beacon").count(),10);
+  const trial=await (await page.request.get(url+"api/pebble")).json();
+  assert.ok(trial.active && trial.expiresAt-trial.serverNow<=180000 && trial.expiresAt-trial.serverNow>165000);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   const openNav=async(label)=>{
    const button=page.getByRole("button",{name:label,exact:true});
@@ -40,6 +42,24 @@ try {
   await page.locator(".pebble-message.assistant").waitFor();
   assert.ok((await page.locator(".pebble-message.assistant").innerText()).includes("tectonic plates"));
   assert.equal(await page.locator(".pebble-sources a").count(),1);
+  await page.getByText("Web-researched answer",{exact:true}).waitFor();
+  await page.getByRole("checkbox",{name:"Research web"}).uncheck();
+  await page.getByRole("textbox",{name:"Ask Pebble"}).fill("What is erosion?");
+  await page.getByRole("button",{name:"Send",exact:true}).click();
+  await page.locator(".pebble-message.assistant").nth(1).waitFor();
+  assert.equal(await page.locator(".pebble-message.assistant").nth(1).locator(".pebble-sources").count(),0);
+  await page.getByRole("checkbox",{name:"Research web"}).check();
+  await page.getByRole("textbox",{name:"Ask Pebble"}).fill("Test ungrounded answer");
+  await page.getByRole("button",{name:"Send",exact:true}).click();
+  await page.getByText(/Google Search did not return verified citations/).waitFor();
+  await page.getByRole("textbox",{name:"Ask Pebble"}).fill("Test unavailable research");
+  await page.getByRole("button",{name:"Send",exact:true}).click();
+  await page.getByText("Web research quota is currently unavailable.",{exact:true}).waitFor();
+  assert.equal(await page.getByRole("textbox",{name:"Ask Pebble"}).inputValue(),"Test unavailable research");
+  await page.getByRole("checkbox",{name:"Research web"}).uncheck();
+  await page.getByRole("button",{name:"Send",exact:true}).click();
+  await page.locator(".pebble-message.assistant").nth(3).waitFor();
+  await page.getByRole("checkbox",{name:"Research web"}).check();
   await page.getByRole("button",{name:"Expand assistant"}).click();
   assert.ok(await page.locator("dialog.pebble-full").count());
   if(process.env.PEBBLE_SCREENSHOTS)await page.screenshot({path:"/tmp/pebble-"+mode.name+"-chat.png"});
@@ -50,6 +70,7 @@ try {
    assert.deepEqual(violations,[]);
   }
   await page.getByRole("button",{name:"Close Pebble panel"}).click();
+  assert.equal((await (await page.request.get(url+"api/pebble")).json()).expiresAt,trial.expiresAt);
   await openNav("Learning");
   await page.getByRole("button",{name:"Generate AI quiz"}).click();
   await page.getByRole("button",{name:"A Plate collision"}).click();
@@ -72,15 +93,37 @@ try {
   assert.ok(await reopen.getByRole("checkbox",{name:"Research web"}).isChecked());
   assert.equal(await reopen.getByRole("combobox",{name:"Explanation style"}).inputValue(),"detailed");
   await reopen.getByRole("button",{name:"Close Pebble panel"}).click();
+  const persisted=(await (await reopen.request.get(url+"api/pebble")).json()).expiresAt;
+  assert.equal(persisted,trial.expiresAt);
+  const learningButton=reopen.getByRole("button",{name:"Learning",exact:true});
+  if(!await learningButton.isVisible())await reopen.getByRole("button",{name:"Navigation menu"}).click();
+  await learningButton.click();await reopen.locator(".learning-progress").waitFor();
+  assert.ok((await reopen.locator(".learning-progress").innerText()).includes("1 / 1"));
+  await reopen.getByRole("button",{name:"Close Pebble panel"}).click();
+  await reopen.reload();await reopen.locator(".pebble-launch").waitFor();
+  assert.equal((await (await reopen.request.get(url+"api/pebble")).json()).expiresAt,persisted);
   await reopen.request.post(url+"__test/advance?ms=180500");
   await reopen.reload();await reopen.getByRole("heading",{name:"Your trial has ended."}).waitFor();
+  await reopen.locator(".loader").waitFor({state:"detached"});
   assert.equal(await reopen.locator(".beacon").count(),0);
-  await reopen.getByLabel("Access code").fill("wrong");
+  const codeInput=reopen.getByLabel("Access code");
+  // Some headless Chromium builds suppress synthesized typing in password fields.
+  // Set the fixture value via the native input setter, then exercise the actual form.
+  const enterCode=value=>codeInput.evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}));},value);
+  await enterCode("wrong");
+  assert.equal(await codeInput.inputValue(),"wrong");
   await reopen.getByRole("button",{name:"Unlock five more minutes"}).click();
-  await reopen.getByRole("alert").waitFor();
-  await reopen.getByLabel("Access code").fill(TEST_CODE);
+  await reopen.getByText("Incorrect access code.",{exact:true}).waitFor();
+  assert.equal((await (await reopen.request.get(url+"api/pebble")).json()).active,false);
+  await enterCode(TEST_CODE);
+  assert.equal(await codeInput.inputValue(),TEST_CODE);
   await reopen.getByRole("button",{name:"Unlock five more minutes"}).click();
   await reopen.locator(".pebble-launch").waitFor();
+  const extended=await (await reopen.request.get(url+"api/pebble")).json();
+  assert.equal(extended.extended,true);
+  assert.ok(extended.expiresAt-extended.serverNow<=300000 && extended.expiresAt-extended.serverNow>290000);
+  await reopen.reload();await reopen.locator(".pebble-launch").waitFor();
+  assert.equal((await (await reopen.request.get(url+"api/pebble")).json()).expiresAt,extended.expiresAt);
   await reopen.request.post(url+"__test/advance?ms=300500");
   await reopen.reload();await reopen.getByRole("heading",{name:"Your journey is complete."}).waitFor();
   await reopen.locator(".loader").waitFor({state:"detached"});

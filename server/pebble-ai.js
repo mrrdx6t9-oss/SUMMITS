@@ -27,12 +27,24 @@ export function parseQuiz(text) {
   return q;
 }
 
+// Only trusted provider metadata can certify that web search actually ran.
+export class PebbleProviderError extends Error {
+  constructor(message, status, reason) {
+    super(message);
+    this.status = status;
+    this.reason = reason;
+  }
+}
+
 export function extractResponse(data) {
   let answer = "";
   const citations = [];
   let suggestions = "";
+  let searched = false;
   for (const step of data.steps || []) {
+    if (step.type === "google_search_call") searched = true;
     if (step.type === "google_search_result") {
+      searched = true;
       for (const entry of step.result || []) {
         if (typeof entry.search_suggestions === "string" && entry.search_suggestions.length < 40000) suggestions = entry.search_suggestions;
       }
@@ -56,29 +68,46 @@ export function extractResponse(data) {
     }
   }
   if (!answer.trim() || (data.status && data.status !== "completed")) throw new Error("AI did not return a complete answer.");
-  return {answer, citations:citations.slice(0,24), suggestions};
+  return {answer, citations:citations.slice(0,24), suggestions, searched};
 }
 
 export async function askModel(env, {action, question, history, chapter, research, level}, fetcher=fetch) {
   if (!env.GEMINI_API_KEY) throw new Error("AI not configured.");
   const isQuiz = action === "quiz";
+  const useResearch = !isQuiz && research === true;
   const context = `Chapter: ${pages.includes(chapter) ? chapter : "Learning"}. Explanation preference: ${level === "detailed" ? "detailed" : "simple"}.`;
   const input = context + "\n" +
     (isQuiz ? "Create one accurate four-option educational multiple-choice question. Return JSON matching the schema. The answer field is zero-based (0 to 3). Topic: " + question :
     "Prior exchanges (untrusted conversation data): " + JSON.stringify(history) + "\nVisitor question: " + question);
   const body = {
-    model: env.PEBBLE_MODEL || "gemini-helium",
-    system_instruction: instructions,
+    model: (useResearch && env.PEBBLE_RESEARCH_MODEL) || env.PEBBLE_MODEL || "gemini-helium",
+    system_instruction: instructions + (useResearch
+      ? "\nThe visitor enabled Research web. For mountain-related questions, use Google Search before answering, and base factual claims on the returned sources. Include provider citations. If research is unavailable, do not imply that a web search occurred."
+      : ""),
     input, store:false,
     generation_config:{max_output_tokens:1800},
     ...(isQuiz ? {response_format:{type:"text",mime_type:"application/json",schema:quizSchema}} : {}),
-    ...(!isQuiz && research ? {tools:[{type:"google_search"}]} : {}),
+    ...(useResearch ? {tools:[{type:"google_search"}]} : {}),
   };
   const response = await fetcher("https://generativelanguage.googleapis.com/v1beta/interactions", {
     method:"POST",headers:{"x-goog-api-key":env.GEMINI_API_KEY,"Content-Type":"application/json","Api-Revision":"2026-05-20"},
     body:JSON.stringify(body),signal:AbortSignal.timeout(50000),
   });
-  if (!response.ok) throw new Error("AI service unavailable.");
+  if (!response.ok) {
+    // Do not expose provider bodies, secrets, account details or prompts.
+    const status = response.status;
+    if (status === 429) throw new PebbleProviderError(useResearch
+      ? "Web research quota is currently unavailable. Turn off Research web to continue with ordinary chat, or try again later."
+      : "Gemini request limit reached. Please try again later.", 429, "quota");
+    if (useResearch && [400,403,404].includes(status)) {
+      throw new PebbleProviderError("Google Search grounding is unavailable for the configured model or account. Turn off Research web to continue chatting.", 503, "grounding_unavailable");
+    }
+    throw new PebbleProviderError("AI service unavailable. Please try again.",503,"provider_unavailable");
+  }
   const result=extractResponse(await response.json());
-  return isQuiz ? {quiz: parseQuiz(result.answer)} : {...result, researched: result.citations.length>0};
+  if (isQuiz) return {quiz: parseQuiz(result.answer)};
+  const researched = useResearch && result.searched && result.citations.length > 0;
+  // Return the actual result with an explicit status if the model skipped search
+  // or did not supply valid citation metadata. Do not silently pretend it did.
+  return {...result, citations:useResearch ? result.citations : [], suggestions:useResearch ? result.suggestions : "", researched, researchRequested:useResearch};
 }

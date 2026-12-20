@@ -1,5 +1,6 @@
 // Local test fixture ONLY. Production always uses the durable Redis store.
 import { TRIAL_MS, EXTENSION_MS } from "../server/trials.js";
+import { PebbleProviderError } from "../server/pebble-ai.js";
 export function memoryStore() {
   const sessions=new Map(), days=new Map(), creates=new Map();
   return async ({id,action,now,ip,codeOk})=>{
@@ -33,8 +34,13 @@ export function memoryStore() {
 }
 export const TEST_CODE="TEST-EXTENSION";
 export const sampleQuiz={question:"How do fold mountains form?",options:["Plate collision","Tides","Wind","Rain"],answer:0,explanation:"Continental collision folds and thickens the crust."};
-export const sampleModel=async({action,research})=>action==="quiz"?{quiz:sampleQuiz}:{
+export const sampleModel=async({action,research,question})=>{
+ if(research && question==="Test unavailable research")throw new PebbleProviderError("Web research quota is currently unavailable.",429,"quota");
+ if(research && question==="Test ungrounded answer")return {answer:"An answer without sources.",citations:[],researched:false,researchRequested:true};
+ return action==="quiz"?{quiz:sampleQuiz}:{
  answer:"Fold mountains form when tectonic plates collide.",
+ researched:research===true, researchRequested:research===true,
  citations:research?[{url:"https://pubs.usgs.gov/gip/dynamic/himalaya.html",title:"USGS",start:0,end:47}]:[],
  suggestions:research?'<p><a href="https://www.google.com/search?q=fold+mountains">Fold mountains</a></p>':"",
+};
 };

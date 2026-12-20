@@ -59,7 +59,7 @@ function InlineSources({message}) {
     pos=c.end;
   });
   spans.push(message.content.slice(pos));
-  return <><p className="pebble-answer">{spans}</p>
+  return <>{message.researchRequested&&<p className="pebble-muted" role="status">{message.researched?"Web-researched answer":"Google Search did not return verified citations for this answer. It may rely on model knowledge."}</p>}<p className="pebble-answer">{spans}</p>
     {refs.length>0&&<div className="pebble-sources"><strong>Sources</strong>{refs.map((c,i)=><a href={c.url} key={i} target="_blank" rel="noreferrer">{i+1}. {c.title} ↗</a>)}</div>}
     {message.suggestions&&<iframe title="Google Search suggestions" className="google-suggestions" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer" srcDoc={'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data: https:; base-uri \'none\'; form-action \'none\'"><base target="_blank">'+message.suggestions}/>}
   </>;
@@ -167,8 +167,11 @@ export function Pebble({page,remaining,access,refresh,mode,setMode}) {
     setMessages(m=>[...m,{role:"user",content:prompt}]);setQuestion("");
     const result=await requestAI({action:"chat",question:prompt,history,research:prefs.research});
     if(result){
-      setMessages(m=>[...m,{role:"assistant",content:result.answer,citations:result.citations,suggestions:result.suggestions}]);
+      setMessages(m=>[...m,{role:"assistant",content:result.answer,citations:result.citations,suggestions:result.suggestions,researchRequested:prefs.research,researched:result.researched===true}]);
       if(prefs.voice)speak(result.answer);
+    } else if(alive.current) {
+      // Keep a failed prompt editable, and avoid including it twice in history.
+      setMessages(m=>m.slice(0,-1));setQuestion(prompt);
     }
   };
   const close=()=>setMode(null);
@@ -188,7 +191,7 @@ export function Pebble({page,remaining,access,refresh,mode,setMode}) {
        mode==="learning"?<Learning progress={progress} onAnswer={correct=>{setProgress(p=>({...p,attempted:p.attempted+1,correct:p.correct+(correct?1:0)}));setHappy(correct)}} requestAI={requestAI} available={available} busy={busy} error={error} go={go} chapter={page}/>:
        <>
         <div className="pebble-chat-tools">
-          <label><input type="checkbox" checked={prefs.research} onChange={e=>setPrefs(p=>({...p,research:e.target.checked}))}/> Research web</label>
+          <label><input type="checkbox" checked={prefs.research} disabled={busy} onChange={e=>setPrefs(p=>({...p,research:e.target.checked}))}/> Research web</label>
           <label><input type="checkbox" checked={prefs.voice} onChange={e=>setPrefs(p=>({...p,voice:e.target.checked}))}/> Speak replies</label>
           <select aria-label="Explanation style" value={prefs.level} onChange={e=>setPrefs(p=>({...p,level:e.target.value}))}><option value="simple">Simple</option><option value="detailed">Detailed</option></select>
         </div>

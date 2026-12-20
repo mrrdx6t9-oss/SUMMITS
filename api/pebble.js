@@ -1,5 +1,5 @@
 import { correctCode, cookieFor, makeRedisStore, newSessionId, readSession } from "../server/trials.js";
-import { askModel } from "../server/pebble-ai.js";
+import { askModel, PebbleProviderError } from "../server/pebble-ai.js";
 
 const json = (value, status=200, cookie) => new Response(JSON.stringify(value), {
   status, headers: {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...(cookie ? {"Set-Cookie":cookie}: {})},
@@ -41,7 +41,12 @@ export function createHandler({env=process.env, store, model, clock=Date.now}={}
       // Never return an AI response after access has expired.
       if (clock() >= state.expiresAt) return json({error:"Your access has expired.",expired:true},403);
       return json({...result,requestsRemaining:state.requestsRemaining});
-    } catch {
+    } catch (error) {
+      if (error instanceof PebbleProviderError) {
+        // Only allowlisted diagnostic categories are logged.
+        console.warn("Pebble provider:", error.reason);
+        return json({error:error.message,reason:error.reason},error.status);
+      }
       return json({error:"Service unavailable. Please try again."},503);
     }
   };

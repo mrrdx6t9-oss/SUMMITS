@@ -68,3 +68,35 @@ const fakeRedis=makeRedisStore({KV_REST_API_URL:"https://redis.example",KV_REST_
 assert.equal((await fakeRedis({id:"a".repeat(64),action:"status",now,ip:"test",codeOk:false})).active,true);
 assert.equal(redisCommand[0],"EVAL");assert.equal(redisCommand[2],3);
 console.log("Pebble endpoint, trial timing, persistent cookie, one-time extension, CSRF, expired AI access, quiz validation, Gemini payload and Redis REST contract tests passed (test doubles; live provider validation pending).");
+
+// Research-specific regression cases.
+const plain = {status:"completed",steps:[{type:"model_output",content:[{type:"text",text:"A model answer without web sources."}]}]};
+const args={action:"chat",question:"Find a USGS source about fold mountains.",history:[],chapter:"Formation",research:true};
+const ungrounded=await askModel({GEMINI_API_KEY:"test-secret",PEBBLE_RESEARCH_MODEL:"test-search-model"},args,async (_,o)=>{
+ const body=JSON.parse(o.body);
+ assert.equal(body.model,"test-search-model");
+ assert.match(body.system_instruction,/use Google Search before answering/);
+ assert.deepEqual(body.tools,[{type:"google_search"}]);
+ return new Response(JSON.stringify(plain));
+});
+assert.equal(ungrounded.researchRequested,true);
+assert.equal(ungrounded.researched,false);
+const ordinary=await askModel({GEMINI_API_KEY:"test-secret",PEBBLE_MODEL:"chat-model",PEBBLE_RESEARCH_MODEL:"search-model"},{...args,research:false},async (_,o)=>{
+ const body=JSON.parse(o.body);
+ assert.equal(body.model,"chat-model");
+ assert.equal(body.tools,undefined);
+ return new Response(JSON.stringify(sample));
+});
+assert.equal(ordinary.researched,false);
+assert.deepEqual(ordinary.citations,[]);
+assert.equal(ordinary.suggestions,"");
+for (const [status,reason] of [[429,"quota"],[400,"grounding_unavailable"],[403,"grounding_unavailable"],[404,"grounding_unavailable"],[500,"provider_unavailable"]]){
+ const fail=()=>askModel({GEMINI_API_KEY:"test-secret"},args,async()=>new Response("PRIVATE PROVIDER DETAIL", {status}));
+ await assert.rejects(fail,e=>e.reason===reason&&!e.message.includes("PRIVATE"));
+ const api=createHandler({env:{PEBBLE_UNLOCK_CODE:TEST_CODE},store:memoryStore(),model:fail,clock:()=>now});
+ const started=await api(new Request(url));const sessionCookie=started.headers.get("Set-Cookie").split(";")[0];
+ const response=await api(new Request(url,{method:"POST",headers:{Cookie:sessionCookie,Origin:new URL(url).origin,"Content-Type":"application/json"},body:JSON.stringify({action:"chat",question:"x",research:true})}));
+ assert.equal(response.status,status===429?429:503);
+ const body=await response.json();assert.equal(body.reason,reason);assert.ok(!JSON.stringify(body).includes("PRIVATE"));
+}
+console.log("Research on/off, dedicated model selection, ungrounded responses, sanitized quota and provider errors verified with test doubles.");

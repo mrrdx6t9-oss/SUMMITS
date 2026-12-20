@@ -5,13 +5,13 @@ import {resolve,extname,sep} from "node:path";
 import {createHandler} from "../api/pebble.js";
 import {memoryStore,TEST_CODE,sampleModel} from "./pebble-test-support.mjs";
 const base=resolve("dist");
+const port=Number(process.env.PEBBLE_TEST_PORT)||4174;
 let offset=0;
-const testEpoch=Date.now();
-const handle=createHandler({env:{PEBBLE_UNLOCK_CODE:TEST_CODE},store:memoryStore(),model:sampleModel,clock:()=>testEpoch+offset});
+const handle=createHandler({env:{PEBBLE_UNLOCK_CODE:TEST_CODE},store:memoryStore(),model:sampleModel,clock:()=>Date.now()+offset});
 const types={".html":"text/html",".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".webp":"image/webp",".woff2":"font/woff2",".woff":"font/woff",".json":"application/json"};
 createServer(async (req,res)=>{
  try{
-  const url=new URL(req.url,"http://127.0.0.1:4174");
+  const url=new URL(req.url,"http://127.0.0.1:"+port);
   if(url.pathname==="/__test/advance" && req.method==="POST"){offset+=Number(url.searchParams.get("ms"));res.end("OK");return}
   if(url.pathname==="/api/pebble"){
    const chunks=[];for await(const chunk of req)chunks.push(chunk);
@@ -23,4 +23,4 @@ createServer(async (req,res)=>{
   res.setHeader("Content-Type",types[extname(path)]||"application/octet-stream");
   res.end(await readFile(path));
  }catch{res.writeHead(404);res.end("Not found")}
-}).listen(4174,"127.0.0.1",()=>console.log("Fixture server at http://127.0.0.1:4174"));
+}).listen(port,"127.0.0.1",()=>console.log("Fixture server at http://127.0.0.1:"+port));
