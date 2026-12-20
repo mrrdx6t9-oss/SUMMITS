@@ -568,7 +568,7 @@ function App({remaining,access,refresh}) {
             {pages[next]} <em>→</em>
           </a>
           <div>
-            SUMMITS &nbsp; / &nbsp; RITAM BAG
+            SUMMITS &nbsp; / &nbsp; RITAM
             <button onClick={() => scrollTo(0)}>Back to top ↑</button>
           </div>
         </footer>
