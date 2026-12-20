@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useLayoutEffect } from "react";
 let audio, volume, filter;
 export function wind(on, gust = false) {
-  if (!window.AudioContext) return;
+  if (!window.AudioContext || (!audio && !on && !gust)) return;
   if (!audio) {
     audio = new AudioContext();
     const n = audio.sampleRate * 6,
