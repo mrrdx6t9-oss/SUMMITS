@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SUMMITS — An interactive mountain atlas</title>
+    <meta
+      name="description"
+      content="Explore ten mountain peaks, watch the Himalaya rise and follow mountain life from alpine meadows into caves. An interactive atlas by Ritam Bag."
+    />
+    <meta name="theme-color" content="#0B1220" />
+    <link rel="icon" href="./mark.svg" />
+    <script>
+      const cover = {
+        "#formation": "vol",
+        "#biodiversity": "bio",
+        "#about": "astro",
+      }[location.hash.toLowerCase()];
+      if (!cover) {
+        for (const asset of ["0", "dawn"]) {
+          const link = document.createElement("link");
+          link.rel = "preload";
+          link.as = "image";
+          link.href =
+            "./art/" +
+            asset +
+            (matchMedia("(max-aspect-ratio: 1/1)").matches ? "-sm" : "") +
+            ".webp";
+          link.fetchPriority = "high";
+          document.head.appendChild(link);
+        }
+      } else {
+        const link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "image";
+        link.imageSrcset =
+          "./art/" + cover + "-sm.webp 960w, ./art/" + cover + ".webp 2560w";
+        link.imageSizes = "100vw";
+        link.fetchPriority = "high";
+        document.head.appendChild(link);
+      }
+    </script>
+  </head>
+  <body style="margin: 0; background: #0b1220">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
