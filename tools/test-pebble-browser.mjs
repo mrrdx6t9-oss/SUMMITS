@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
 import {createRequire} from "node:module";
-import {TEST_CODE} from "./pebble-test-support.mjs";
+import {TEST_CODE,TEST_CODES} from "./pebble-test-support.mjs";
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 const server=spawn(process.execPath,["tools/pebble-browser-fixture.mjs"],{stdio:["ignore","pipe","inherit"]});
@@ -112,12 +112,12 @@ try {
   const enterCode=value=>codeInput.evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}));},value);
   await enterCode("wrong");
   assert.equal(await codeInput.inputValue(),"wrong");
-  await reopen.getByRole("button",{name:"Unlock five more minutes"}).click();
+  await reopen.getByRole("button",{name:"Unlock access"}).click();
   await reopen.getByText("Incorrect access code.",{exact:true}).waitFor();
   assert.equal((await (await reopen.request.get(url+"api/pebble")).json()).active,false);
   await enterCode(TEST_CODE);
   assert.equal(await codeInput.inputValue(),TEST_CODE);
-  await reopen.getByRole("button",{name:"Unlock five more minutes"}).click();
+  await reopen.getByRole("button",{name:"Unlock access"}).click();
   await reopen.locator(".pebble-launch").waitFor();
   const extended=await (await reopen.request.get(url+"api/pebble")).json();
   assert.equal(extended.extended,true);
@@ -125,11 +125,22 @@ try {
   await reopen.reload();await reopen.locator(".pebble-launch").waitFor();
   assert.equal((await (await reopen.request.get(url+"api/pebble")).json()).expiresAt,extended.expiresAt);
   await reopen.request.post(url+"__test/advance?ms=300500");
-  await reopen.reload();await reopen.getByRole("heading",{name:"Your journey is complete."}).waitFor();
+  await reopen.reload();await reopen.getByRole("heading",{name:"Your access has ended."}).waitFor();
   await reopen.locator(".loader").waitFor({state:"detached"});
-  assert.equal(await reopen.getByLabel("Access code").count(),0);
+  assert.equal(await reopen.getByLabel("Access code").count(),1);
+  await enterCode(TEST_CODE);
+  await reopen.getByRole("button",{name:"Unlock access"}).click();
+  await reopen.getByText("This access code has already been used.",{exact:true}).waitFor();
   if(process.env.AXE_MODULE){await reopen.addScriptTag({path:process.env.AXE_MODULE});assert.deepEqual(await reopen.evaluate(async()=> (await axe.run()).violations.map(v=>v.id)),[]);}
   if(process.env.PEBBLE_SCREENSHOTS)await reopen.screenshot({path:"/tmp/pebble-"+mode.name+"-lock.png"});
+  await enterCode(TEST_CODES.forever);
+  await reopen.getByRole("button",{name:"Unlock access"}).click();
+  await reopen.locator(".pebble-launch").waitFor();
+  await reopen.getByLabel("Unlimited access").waitFor();
+  await reopen.request.post(url+"__test/advance?ms=31622400000");
+  await reopen.reload();
+  await reopen.getByLabel("Unlimited access").waitFor();
+  assert.equal((await (await reopen.request.get(url+"api/pebble")).json()).unlimited,true);
   assert.deepEqual(errors,[]);
   console.log(mode.name,"PASS");
   await ctx.close();

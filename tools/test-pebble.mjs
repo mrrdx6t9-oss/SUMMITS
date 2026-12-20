@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import {createHandler} from "../api/pebble.js";
 import {askModel,extractResponse,parseQuiz} from "../server/pebble-ai.js";
 import {makeRedisStore,correctCode,TRIAL_MS,EXTENSION_MS} from "../server/trials.js";
-import {memoryStore,TEST_CODE,sampleQuiz,sampleModel} from "./pebble-test-support.mjs";
+import {memoryStore,TEST_CODE,TEST_CODES,sampleQuiz,sampleModel} from "./pebble-test-support.mjs";
 
 let now=1000000000;
 const session=memoryStore();
-const handler=createHandler({env:{PEBBLE_UNLOCK_CODE:TEST_CODE},store:session,model:sampleModel,clock:()=>now});
+const handler=createHandler({env:{PEBBLE_UNLOCK_CODE:TEST_CODE,PEBBLE_ACCESS_CODES:JSON.stringify(TEST_CODES)},store:session,model:sampleModel,clock:()=>now});
 const url="https://summits.example/api/pebble";
 let cookie="";
 async function call(payload, opts={}) {
@@ -36,6 +36,21 @@ assert.equal(ext.status,200);assert.equal(ext.body.expiresAt-now,EXTENSION_MS);a
 now=ext.body.expiresAt;
 assert.equal((await call()).body.active,false);
 assert.equal((await call({action:"unlock",code:TEST_CODE})).status,403);
+for(const minutes of [10,20,30]){
+  const granted=await call({action:"unlock",code:TEST_CODES[minutes]});
+  assert.equal(granted.status,200);assert.equal(granted.body.expiresAt-now,minutes*60000);
+  assert.equal(granted.body.unlimited,false);assert.equal((await call()).body.expiresAt,granted.body.expiresAt);
+  assert.ok(!JSON.stringify(granted.body).includes(TEST_CODES[minutes]));
+  now=granted.body.expiresAt;
+  assert.equal((await call()).body.active,false);
+  assert.equal((await call({action:"unlock",code:TEST_CODES[minutes]})).status,403);
+}
+const permanent=await call({action:"unlock",code:TEST_CODES.forever});
+assert.equal(permanent.status,200);assert.equal(permanent.body.unlimited,true);assert.equal(permanent.body.active,true);
+now+=366*86400000;
+assert.equal((await call()).body.unlimited,true);
+assert.equal((await call({action:"chat",question:"x"})).status,200);
+assert.equal((await call({action:"unlock",code:TEST_CODES.forever})).status,409);
 assert.equal((await createHandler({env:{}})(new Request(url))).status,503);
 assert.equal(correctCode(TEST_CODE,TEST_CODE),true);
 assert.equal(correctCode("incorrect",TEST_CODE),false);
@@ -79,7 +94,7 @@ const fakeRedis=makeRedisStore({KV_REST_API_URL:"https://redis.example",KV_REST_
 });
 assert.equal((await fakeRedis({id:"a".repeat(64),action:"status",now,ip:"test",codeOk:false})).active,true);
 assert.equal(redisCommand[0],"EVAL");assert.equal(redisCommand[2],4);assert.equal(redisCommand.at(-1),"10");
-console.log("Pebble endpoint, trial timing, persistent cookie, one-time extension, CSRF, expired AI access, quiz validation, Gemini payload and Redis REST contract tests passed (test doubles; live provider validation pending).");
+console.log("Pebble endpoint, trial timing, persistent cookie, all five access tiers, reuse rejection, permanent access, CSRF, expired AI access, quiz validation, Gemini payload and Redis REST contract tests passed (test doubles; live provider validation pending).");
 
 // Firecrawl-specific regression cases, including no-key mode.
 const args={action:"chat",question:"Find a USGS source about fold mountains.",history:[],chapter:"Formation",research:true};

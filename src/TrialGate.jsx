@@ -16,6 +16,7 @@ export async function pebbleRequest(payload) {
 }
 
 export function timeText(ms) {
+  if(ms===Infinity)return "∞";
   const seconds=Math.max(0,Math.ceil(ms/1000));
   return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
 }
@@ -31,7 +32,7 @@ export function TrialGate({children}) {
   const lockRef=useRef(null);
   const unlocking=useRef(false);
   const apply=useCallback((data)=>{
-    const duration=Math.max(0,data.expiresAt-data.serverNow);
+    const duration=data.unlimited===true ? Infinity : Math.max(0,data.expiresAt-data.serverNow);
     deadline.current=performance.now()+duration;
     setRemaining(duration);
     active.current=data.active===true && duration>0;
@@ -91,17 +92,17 @@ export function TrialGate({children}) {
     <div className="trial-card">
       <a className="trial-brand" href="#home"><img src="./mark.svg" alt="" width="44" height="33"/> SUMMITS</a>
       <div className="trial-symbol" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24"><path fill="currentColor" d="m2 6 5.4 4.8L12 3l4.6 7.8L22 6l-2.7 12H4.7L2 6ZM5 20h14v2H5z"/></svg></div>
-      <h1 id="trial-title">{access ? (access.extended ? "Your journey is complete." : "Your trial has ended.") : error ? "Access unavailable." : "Opening the atlas."}</h1>
+      <h1 id="trial-title">{access ? (access.extended ? "Your access has ended." : "Your trial has ended.") : error ? "Access unavailable." : "Opening the atlas."}</h1>
       {access ? <>
         <p className="trial-clock">00:00</p>
-        {access.extended ? <p>Your five-minute extension has been used. Premium access is not available yet.</p> : <>
-          <p>Enter the access code supplied by the project team to continue for five more minutes.</p>
+        <>
+          <p>Enter an unused access code supplied by the project team to continue exploring.</p>
           <form onSubmit={unlock} className="trial-form">
             <label htmlFor="trial-code">Access code</label>
             <input id="trial-code" name="code" type="password" maxLength={100} autoComplete="off" required/>
-            <button type="submit" disabled={busy}>{busy?"Checking…":"Unlock five more minutes"}</button>
+            <button type="submit" disabled={busy}>{busy?"Checking…":"Unlock access"}</button>
           </form>
-        </>}
+        </>
       </>: <p>{error?"The access service needs attention. Please try again later.":"Preparing your three-minute experience…"}</p>}
       {error&&<p role="alert" className="pebble-error">{error}</p>}
       {!access&&error&&<button className="trial-retry" onClick={refresh}>Try again</button>}
