@@ -14,7 +14,7 @@ npm test
 npm run dev
 ```
 
-Open the local URL printed by Vite. For a production check, run `npm run build` and then `npm run preview`. The static output is in `dist`. No API keys or database are needed.
+Open the local URL printed by Vite. For a production check, run `npm run build` and then `npm run preview`. The static output is in `dist`. The original four atlas chapters are static. This Pebble feature branch needs secure API and session storage configuration; see the Pebble setup below. For test-only local interaction use the fixture server after building.
 
 ## Deploy with Vercel
 
@@ -117,3 +117,32 @@ All resized versions retain their source licenses, and each photo has its attrib
 - [southern-alps](https://commons.wikimedia.org/wiki/File:Hooker_Valley_Track%2C_Mount_Cook%2C_New_Zealand.jpg) — Bonito Coquito / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
 
 Cover credits: Izabela Kraus (eruption), Laura Chouette (forest), Tim Raderschad (cave), Sreehari Devadas (night sky), all on Unsplash under its free photo license; original links above. XL covers retain the original site crop.
+
+## Pebble companion (feature branch)
+
+Pebble is an original single-colour 2D animated companion. Seasonal gradients, cursor-following eyes, expressions and chapter-specific idle, jumping, walking and floating animations use CSS/SVG, including reduced-motion support.
+
+Learning and Tour have gold crown marks in the navigation. Learning includes curated practice, Gemini-generated multiple-choice quizzes, browser-local progress and preference storage, and suggested chapters. Premium Tour delivery, purchases, accounts and token balances are deliberately deferred. Pebble's voice option uses the browser's speech recognition and synthesis; support and microphone permissions vary. Chat transcripts stay in memory during the active visit, not browser storage. Text questions and recent context are sent to Gemini, with interaction storage disabled in the request; provider data handling still applies. Visitors should not submit sensitive information. Google Search grounding is optional, with response citations and suggestion rendering.
+
+### Configure a preview before production
+
+Create and connect a durable Upstash Redis database in Vercel. In the project's **Preview** environment variables, set:
+
+| Name | Purpose |
+| --- | --- |
+| `GEMINI_API_KEY` | Google AI Studio API key; server only |
+| `PEBBLE_UNLOCK_CODE` | Extension code supplied privately by the project owner |
+| `UPSTASH_REDIS_REST_URL` | Upstash HTTPS REST endpoint |
+| `UPSTASH_REDIS_REST_TOKEN` | Upstash write-capable REST token |
+
+The integration also accepts Vercel Marketplace's `KV_REST_API_URL` and `KV_REST_API_TOKEN` aliases. Optional `PEBBLE_MODEL` defaults to `gemini-helium`; use a model that supports the Interactions API, structured output and Google Search grounding. Optional `PEBBLE_DAILY_LIMIT` defaults to 60 AI requests per UTC day; each trial has 12 requests total. Search uses provider quotas and may incur additional costs. Configure billing limits in Google AI Studio. Never use the Vite public environment variable prefix for secrets. Never commit or share API keys, the production unlock code or Redis tokens.
+
+The server sets a random, persistent, HTTP-only session cookie, creates one 180-second trial, and allows a single 300-second extension after expiry. Redis owns the deadline, code attempt limits and AI quotas. Closing/reopening, reloading and ordinary server restarts do not reset time. The UI fails closed if access cannot be verified; it unmounts all chapters after expiry, and the server rejects expired AI requests. Guest identity is browser-specific: clearing cookies, different devices or private browsing can create a new guest session, subject to rate limits. Static assets and this public source repository are not DRM-protected. Strong cross-device premium access requires authenticated accounts and server-side entitlement enforcement in a later release.
+
+No new payment integration is included. Do not merge until the preview has been configured, verified with a real Gemini request (including grounded sources), and tested against the real Redis service. Configure Production separately only after approval. Existing production stays on the prior commit.
+
+### Tests
+
+`npm test` verifies existing photos and chapters plus API contract, trial state, expiry, invalid code, one-time extension, cross-origin rejection, Gemini response parsing and quiz validation. Pebble test doubles are isolated in `tools/pebble-test-support.mjs`; there is no production mock mode. For local UI testing, build and run `node tools/pebble-browser-fixture.mjs` from the repository root. It binds a separate localhost-only server and supplies test-only session and AI fixtures. For automated browser coverage, install Playwright separately and run `node tools/test-pebble-browser.mjs` after the build (optional `PLAYWRIGHT_MODULE`, `CHROMIUM_BIN` and `AXE_MODULE` environment overrides). Live provider, storage, actual voice-device and paid access testing remain separate.
+
+[Gemini Interactions API](https://ai.google.dev/gemini-api/docs/interactions) · [Search grounding](https://ai.google.dev/gemini-api/docs/google-search) · [Upstash REST API](https://upstash.com/docs/redis/features/restapi)

@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {createRequire} from "node:module";
+import {TEST_CODE} from "./pebble-test-support.mjs";
+const require=createRequire(import.meta.url);
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
+const server=spawn(process.execPath,["tools/pebble-browser-fixture.mjs"],{stdio:["ignore","pipe","inherit"]});
+let browser;
+const url="http://127.0.0.1:4174/";
+try {
+ await new Promise((resolve,reject)=>{server.stdout.once("data",resolve);server.once("error",reject);server.once("exit",code=>reject(new Error("Fixture exited "+code)))});
+ browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox","--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+ for (const mode of [{name:"desktop",viewport:{width:1440,height:900}},{name:"mobile",viewport:{width:390,height:844},isMobile:true,hasTouch:true},{name:"reduced",viewport:{width:360,height:800},reducedMotion:"reduce"}]){
+  const ctx=await browser.newContext(mode);
+  const page=await ctx.newPage();
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  await page.goto(url+"#home");await page.locator(".pebble-launch").waitFor();
+  assert.equal(await page.locator(".beacon").count(),10);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  const openNav=async(label)=>{
+   const button=page.getByRole("button",{name:label,exact:true});
+   if(!await button.isVisible())await page.getByRole("button",{name:"Navigation menu"}).click();
+   await button.click();
+   await page.locator("dialog.pebble-panel").waitFor();
+  };
+  // Original chapters and 10 mountain profiles.
+  for(let i=0;i<10;i++){
+   await page.locator(".index .row").nth(i).click();
+   await page.locator("dialog[open] .profile img").evaluate(img=>img.decode());
+   await page.keyboard.press("Escape");
+  }
+  await page.goto(url+"#formation");await page.locator(".formation-rail").first().waitFor();assert.equal(await page.locator(".formation-rail").count(),3);
+  await page.goto(url+"#biodiversity");await page.locator(".world-card").first().waitFor();assert.equal(await page.locator(".world-card").count(),6);
+  await page.goto(url+"#about");await page.locator(".person").waitFor();
+  await page.getByRole("button",{name:"Open Pebble AI assistant"}).click();
+  await page.getByRole("checkbox",{name:"Research web"}).check();
+  await page.getByRole("combobox",{name:"Explanation style"}).selectOption("detailed");
+  await page.getByRole("textbox",{name:"Ask Pebble"}).fill("How do mountains form?");
+  await page.getByRole("button",{name:"Send",exact:true}).click();
+  await page.locator(".pebble-message.assistant").waitFor();
+  assert.ok((await page.locator(".pebble-message.assistant").innerText()).includes("tectonic plates"));
+  assert.equal(await page.locator(".pebble-sources a").count(),1);
+  await page.getByRole("button",{name:"Expand assistant"}).click();
+  assert.ok(await page.locator("dialog.pebble-full").count());
+  if(process.env.PEBBLE_SCREENSHOTS)await page.screenshot({path:"/tmp/pebble-"+mode.name+"-chat.png"});
+  if(process.env.AXE_MODULE){
+   await page.addScriptTag({path:process.env.AXE_MODULE});
+   const violations=await page.evaluate(async()=> (await axe.run()).violations.map(x=>({id:x.id,nodes:x.nodes.map(n=>n.target)})));
+   console.log(mode.name,"chat axe",JSON.stringify(violations));
+   assert.deepEqual(violations,[]);
+  }
+  await page.getByRole("button",{name:"Close Pebble panel"}).click();
+  await openNav("Learning");
+  await page.getByRole("button",{name:"Generate AI quiz"}).click();
+  await page.getByRole("button",{name:"A Plate collision"}).click();
+  await page.getByText("Correct!",{exact:true}).waitFor();
+  assert.ok((await page.locator(".learning-progress").innerText()).includes("1 / 1"));
+  if(process.env.PEBBLE_SCREENSHOTS)await page.screenshot({path:"/tmp/pebble-"+mode.name+"-learning.png"});
+  if(process.env.AXE_MODULE){
+   const violations=await page.evaluate(async()=> (await axe.run()).violations.map(x=>({id:x.id,nodes:x.nodes.map(n=>n.target)})));
+   console.log(mode.name,"learning axe",JSON.stringify(violations));assert.deepEqual(violations,[]);
+  }
+  console.log(mode.name,"learning finished, timer",await page.locator(".pebble-trial-time").textContent().catch(()=>"expired"));
+  await page.getByRole("button",{name:"Close Pebble panel"}).click();
+  await openNav("Tour");await page.getByText("Guided tours are coming.").waitFor();
+  await page.getByRole("button",{name:"Close Pebble panel"}).click();
+  // User closes and reopens website in SAME browser context.
+  await page.close();
+  const reopen=await ctx.newPage();reopen.on("pageerror",e=>errors.push(e.message));
+  await reopen.goto(url+"#home");await reopen.locator(".pebble-launch").waitFor();
+  await reopen.getByRole("button",{name:"Open Pebble AI assistant"}).click();
+  assert.ok(await reopen.getByRole("checkbox",{name:"Research web"}).isChecked());
+  assert.equal(await reopen.getByRole("combobox",{name:"Explanation style"}).inputValue(),"detailed");
+  await reopen.getByRole("button",{name:"Close Pebble panel"}).click();
+  await reopen.request.post(url+"__test/advance?ms=180500");
+  await reopen.reload();await reopen.getByRole("heading",{name:"Your trial has ended."}).waitFor();
+  assert.equal(await reopen.locator(".beacon").count(),0);
+  await reopen.getByLabel("Access code").fill("wrong");
+  await reopen.getByRole("button",{name:"Unlock five more minutes"}).click();
+  await reopen.getByRole("alert").waitFor();
+  await reopen.getByLabel("Access code").fill(TEST_CODE);
+  await reopen.getByRole("button",{name:"Unlock five more minutes"}).click();
+  await reopen.locator(".pebble-launch").waitFor();
+  await reopen.request.post(url+"__test/advance?ms=300500");
+  await reopen.reload();await reopen.getByRole("heading",{name:"Your journey is complete."}).waitFor();
+  await reopen.locator(".loader").waitFor({state:"detached"});
+  assert.equal(await reopen.getByLabel("Access code").count(),0);
+  if(process.env.AXE_MODULE){await reopen.addScriptTag({path:process.env.AXE_MODULE});assert.deepEqual(await reopen.evaluate(async()=> (await axe.run()).violations.map(v=>v.id)),[]);}
+  if(process.env.PEBBLE_SCREENSHOTS)await reopen.screenshot({path:"/tmp/pebble-"+mode.name+"-lock.png"});
+  assert.deepEqual(errors,[]);
+  console.log(mode.name,"PASS");
+  await ctx.close();
+ }
+}finally{await browser?.close();server.kill()}

@@ -8,6 +8,9 @@ import "@fontsource/space-grotesk/latin-600.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "./styles.css";
 import "./seasons.css";
+import "./pebble.css";
+import { TrialGate } from "./TrialGate";
+import { Pebble, Crown } from "./Pebble";
 import { seasons, SeasonDial, Year, PhotoCredits } from "./Seasons";
 import { pages, peaks, coordinates, smallCoordinates, sources } from "./data";
 import ridges from "./ridges.json";
@@ -35,7 +38,7 @@ function useQuery(q) {
   }, [q]);
   return value;
 }
-function Header({ page, sound, setSound, go, day, toggleDay }) {
+function Header({ page, sound, setSound, go, day, toggleDay, openPremium }) {
   const [menu, set] = useState(false);
   useEffect(() => {
     const esc = (e) => {
@@ -71,6 +74,8 @@ function Header({ page, sound, setSound, go, day, toggleDay }) {
             {name}
           </a>
         ))}
+        <button className="premium-nav" onClick={()=>{set(false);openPremium("learning")}}><Crown/> Learning</button>
+        <button className="premium-nav" onClick={()=>{set(false);openPremium("tour")}}><Crown/> Tour</button>
       </nav>
       <div className="tools">
         <button
@@ -474,9 +479,11 @@ function Home({ reduced, scrollTo, sound, climate }) {
     </>
   );
 }
-function App() {
+function App({remaining,access,refresh}) {
+  const [pebbleMode,setPebbleMode]=useState(null);
   const [page, setPage] = useState(getPage),
     [sound, setSound] = useState(false);
+  useEffect(() => () => { wind(false); }, []);
   const reduced = useQuery("(prefers-reduced-motion: reduce)");
   const scrollTo = useEffects(page, reduced);
   const [day, setDay] = useState(
@@ -530,6 +537,7 @@ function App() {
           setDay(!day);
         }}
         page={page}
+        openPremium={setPebbleMode}
         sound={sound}
         setSound={setSound}
         go={(i) => {
@@ -565,7 +573,8 @@ function App() {
           </div>
         </footer>
       </main>
-      {!reduced && (
+      <Pebble {...{page,remaining,access,refresh}} mode={pebbleMode} setMode={setPebbleMode}/>
+      {!reduced && !pebbleMode && (
         <>
           <Particles page={page} />
         </>
@@ -573,4 +582,4 @@ function App() {
     </div>
   );
 }
-createRoot(document.querySelector("#root")).render(<App />);
+createRoot(document.querySelector("#root")).render(<TrialGate>{props=><App {...props}/>}</TrialGate>);

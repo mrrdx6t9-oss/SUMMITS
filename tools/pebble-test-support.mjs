@@ -1,0 +1,40 @@
+// Local test fixture ONLY. Production always uses the durable Redis store.
+import { TRIAL_MS, EXTENSION_MS } from "../server/trials.js";
+export function memoryStore() {
+  const sessions=new Map(), days=new Map(), creates=new Map();
+  return async ({id,action,now,ip,codeOk})=>{
+    let s=sessions.get(id);
+    const fail=(error,status,expired=false)=>({error,status,expired});
+    if(!s){
+      if(action!=="status")return fail("Open SUMMITS to start your trial.",401);
+      const key=ip+":"+Math.floor(now/3600000);
+      const count=(creates.get(key)||0)+1;creates.set(key,count);
+      if(count>20)return fail("Too many new sessions. Try again later.",429);
+      s={expiresAt:now+TRIAL_MS,extended:false,requests:0,attempts:0,attemptWindow:now};
+      sessions.set(id,s);
+    }
+    if(action==="unlock"){
+      if(now<s.expiresAt)return fail("Your access is still active.",409);
+      if(s.extended)return fail("Your extension has already been used.",403);
+      if(now-s.attemptWindow>=60000){s.attemptWindow=now;s.attempts=0}
+      if(s.attempts>=4)return fail("Try again in one minute.",429);
+      s.attempts++;
+      if(!codeOk)return fail("Incorrect access code.",403);
+      s.extended=true;s.expiresAt=now+EXTENSION_MS;
+    }else if(action==="chat"||action==="quiz"){
+      if(now>=s.expiresAt)return fail("Your access has expired.",403,true);
+      if(s.requests>=12)return fail("Your AI request limit has been reached.",429);
+      const day=Math.floor(now/86400000),total=days.get(day)||0;
+      if(total>=60)return fail("Today's AI capacity has been reached. Try tomorrow.",429);
+      days.set(day,total+1);s.requests++;
+    }
+    return {expiresAt:s.expiresAt,serverNow:now,active:now<s.expiresAt,extended:s.extended,requestsRemaining:12-s.requests};
+  };
+}
+export const TEST_CODE="TEST-EXTENSION";
+export const sampleQuiz={question:"How do fold mountains form?",options:["Plate collision","Tides","Wind","Rain"],answer:0,explanation:"Continental collision folds and thickens the crust."};
+export const sampleModel=async({action,research})=>action==="quiz"?{quiz:sampleQuiz}:{
+ answer:"Fold mountains form when tectonic plates collide.",
+ citations:research?[{url:"https://pubs.usgs.gov/gip/dynamic/himalaya.html",title:"USGS",start:0,end:47}]:[],
+ suggestions:research?'<p><a href="https://www.google.com/search?q=fold+mountains">Fold mountains</a></p>':"",
+};

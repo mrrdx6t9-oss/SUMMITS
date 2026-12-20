@@ -1,0 +1,107 @@
+import React, { useState, useEffect, useCallback, useRef } from "react";
+
+export async function pebbleRequest(payload) {
+  const response = await fetch("/api/pebble", {
+    credentials:"same-origin", cache:"no-store",
+    ...(payload ? {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)} : {}),
+    signal:AbortSignal.timeout(55000),
+  });
+  const data = await response.json().catch(()=>({}));
+  if (!response.ok) {
+    const error = new Error(data.error || "Pebble service is unavailable.");
+    error.expired = data.expired === true;
+    throw error;
+  }
+  return data;
+}
+
+export function timeText(ms) {
+  const seconds=Math.max(0,Math.ceil(ms/1000));
+  return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
+}
+
+export function TrialGate({children}) {
+  const [access,setAccess]=useState(null);
+  const [remaining,setRemaining]=useState(0);
+  const [error,setError]=useState("");
+  const [code,setCode]=useState("");
+  const [busy,setBusy]=useState(false);
+  const deadline=useRef(0);
+  const active=useRef(false);
+  const version=useRef(0);
+  const lockRef=useRef(null);
+  const apply=useCallback((data)=>{
+    const duration=Math.max(0,data.expiresAt-data.serverNow);
+    deadline.current=performance.now()+duration;
+    setRemaining(duration);
+    active.current=data.active===true && duration>0;
+    setAccess(data);
+    setError("");
+  },[]);
+  const refresh=useCallback(async ()=>{
+    const token=++version.current;
+    try {
+      const data=await pebbleRequest();
+      if (version.current===token) apply(data);
+    } catch(e) {
+      if(version.current!==token)return;
+      setError(e.message);
+      // Existing access retains only the already-confirmed server deadline.
+      if(!active.current) setAccess(null);
+    }
+  },[apply]);
+  useEffect(()=>{
+    refresh();
+    const sync=()=>{if(!document.hidden)refresh()};
+    document.addEventListener("visibilitychange",sync);
+    window.addEventListener("focus",sync);
+    const interval=setInterval(()=>{
+      const ms=Math.max(0,deadline.current-performance.now());
+      setRemaining(prev=>Math.ceil(prev/1000)===Math.ceil(ms/1000)?prev:ms);
+      if(active.current && ms===0) {
+        active.current=false;
+        setAccess(prev=>prev?{...prev,active:false}:prev);
+        refresh();
+      }
+    },250);
+    const poll=setInterval(refresh,30000);
+    return ()=>{clearInterval(interval);clearInterval(poll);document.removeEventListener("visibilitychange",sync);window.removeEventListener("focus",sync);version.current++};
+  },[refresh]);
+
+  useEffect(()=>{
+    if(access && !access.active){document.title="SUMMITS — Trial ended";lockRef.current?.focus();}
+  },[access?.active]);
+
+  const unlock=async(e)=>{
+    e.preventDefault();setError("");setBusy(true);
+    const token=++version.current;
+    try {
+      const data=await pebbleRequest({action:"unlock",code});
+      if(version.current===token){apply(data);setCode("");}
+    } catch(e){if(version.current===token)setError(e.message);}
+    finally {setBusy(false);}
+  };
+
+  if(access?.active && remaining>0) return children({remaining,access,refresh});
+  return <main ref={lockRef} tabIndex="-1" className="trial-lock" aria-labelledby="trial-title">
+    <div className="trial-card">
+      <a className="trial-brand" href="#home"><img src="./mark.svg" alt="" width="44" height="33"/> SUMMITS</a>
+      <div className="trial-symbol" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24"><path fill="currentColor" d="m2 6 5.4 4.8L12 3l4.6 7.8L22 6l-2.7 12H4.7L2 6ZM5 20h14v2H5z"/></svg></div>
+      <h1 id="trial-title">{access ? (access.extended ? "Your journey is complete." : "Your trial has ended.") : error ? "Access unavailable." : "Opening the atlas."}</h1>
+      {access ? <>
+        <p className="trial-clock">00:00</p>
+        {access.extended ? <p>Your five-minute extension has been used. Premium access is not available yet.</p> : <>
+          <p>Enter the access code supplied by the project team to continue for five more minutes.</p>
+          <form onSubmit={unlock} className="trial-form">
+            <label htmlFor="trial-code">Access code</label>
+            <input id="trial-code" value={code} onChange={e=>setCode(e.target.value)} type="password" maxLength={100} autoComplete="off" required/>
+            <button type="submit" disabled={busy||!code.trim()}>{busy?"Checking…":"Unlock five more minutes"}</button>
+          </form>
+        </>}
+      </>: <p>{error?"The access service needs attention. Please try again later.":"Preparing your three-minute experience…"}</p>}
+      {error&&<p role="alert" className="pebble-error">{error}</p>}
+      {!access&&error&&<button className="trial-retry" onClick={refresh}>Try again</button>}
+      <small>Interactive mountain atlas · Ritam Bag</small>
+    </div>
+  </main>;
+}
