@@ -42,7 +42,8 @@ export function Membership({member,onChange,onLearning,onError,busy,setBusy}){
         {owner&&<><form className="membership-form" onSubmit={async e=>{e.preventDefault();if(await mutate({action:"create-profile",name}))setName("")}}><label htmlFor="member-profile">Create learning profile</label><div><input id="member-profile" maxLength={40} value={name} onChange={e=>setName(e.target.value)} required disabled={busy||profiles.length>=member.profileLimit}/><button className="premium-secondary" disabled={busy||profiles.length>=member.profileLimit}>Create</button></div></form>
         <form className="membership-form" onSubmit={async e=>{e.preventDefault();if(await mutate({action:"rename-profile",profileId:member.selectedProfile,name:rename}))setRename("")}}><label htmlFor="member-rename">Rename selected profile</label><div><input id="member-rename" maxLength={40} value={rename} onChange={e=>setRename(e.target.value)} required disabled={busy}/><button className="premium-secondary" disabled={busy}>Rename</button></div></form></>}
       </div>
-      <button type="button" className="premium-primary" disabled={busy} onClick={onLearning}>Continue Learning</button><p>Guided Tour content is not available yet.</p>
+      <button type="button" className="premium-primary" disabled={busy} onClick={onLearning}>Continue Learning</button><p>Open Tour from the main navigation to explore the expedition atlas.</p>
     </>}
   </section>;
 }
+

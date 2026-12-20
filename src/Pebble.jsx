@@ -4,6 +4,7 @@ import { initialPrefs, initialProgress, nextPractice, storePrefs, storeProgress 
 import { pebbleRequest, timeText } from "./TrialGate";
 import {memberRequest} from "./Membership";
 import "./learning-dashboard.css";
+const Tour=React.lazy(()=>import("./tour/Tour.jsx"));
 const Expedition=React.lazy(()=>import("./expedition/Expedition.jsx"));
 
 export function Crown() {
@@ -227,7 +228,7 @@ export function Pebble({page,remaining,access,refresh,mode,setMode,onManageMembe
         <div className="pebble-panel-name"><PebbleArt mood={mood} chapter={page} small/><div><h2 id="pebble-panel-title">{mode==="chat"?"Pebble":mode==="learning"?"Learning":"Tour"}</h2><p>{mode==="chat"?"Mountain companion":mode==="learning"?"Your mountain classroom":"Premium experience"}</p></div></div>
         <div className="pebble-panel-controls"><span className="pebble-countdown" aria-label={displayRemaining===Infinity?"Unlimited access":"Access time remaining"}>{timeText(displayRemaining)}</span>{mode==="chat"&&<button aria-label={full?"Restore assistant size":"Expand assistant"} onClick={()=>setFull(f=>!f)}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={full?"M4 9h5V4m6 16v-5h5M9 9 4 4m11 11 5 5":"M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"}/></svg></button>}<button aria-label="Close Pebble panel" onClick={close}>×</button></div>
       </div>
-      {mode==="tour"?<div className="pebble-tour">{!member&&<Crown/>}<h3>Guided tours are coming.</h3><p>Your guided expeditions are not available yet.</p><button className="pebble-primary" onClick={()=>setMode("learning")}>Explore Learning</button></div>:
+      {mode==="tour"?<React.Suspense fallback={<div className="pebble-welcome">Opening expedition atlas…</div>}><Tour member={member} onClose={close}/></React.Suspense>:
        mode==="learning"?(!classicLearning?<React.Suspense fallback={<div className="fs-loading">Preparing base camp…</div>}><Expedition key={profileId||"guest"} member={member} profileName={profile?.name} quota={quota} onQuota={setQuota} onManage={onManageMembership} legacy={()=>setClassicLearning(true)}/></React.Suspense>:<><div style={{padding:"10px 20px"}}><button className="pebble-secondary" onClick={()=>setClassicLearning(false)}>← Back to expedition</button></div><Learning progress={displayedProgress} premiumProfile={profile?.name} member={member} onManage={onManageMembership} quota={quota} onAnswer={correct=>{
         if(profileId)memberRequest({action:"progress",profileId,correct}).then(()=>refresh()).catch(e=>setError(e.message));
         else setProgress(p=>({...p,attempted:p.attempted+1,correct:p.correct+(correct?1:0)}));
@@ -253,4 +254,5 @@ export function Pebble({page,remaining,access,refresh,mode,setMode,onManageMembe
     </Panel>}
   </>;
 }
+
 

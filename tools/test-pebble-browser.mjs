@@ -193,7 +193,18 @@ try {
   await memberPage.getByRole("heading",{name:"Your Membership."}).waitFor();
   assert.equal(await memberPage.locator(".premium-plans").count(),0);
   await memberPage.getByRole("button",{name:"Close premium"}).click();
-  await openMemberNav("Tour");await memberPage.getByRole("heading",{name:"Guided tours are coming."}).waitFor();
+  await openMemberNav("Tour");
+  const tour=memberPage.frameLocator("iframe.summits-tour-frame");
+  await tour.getByRole("heading",{name:"Beyond the horizon."}).waitFor();
+  await tour.getByRole("button",{name:"Begin expedition"}).click();
+  await tour.getByRole("heading",{name:"Foothills."}).waitFor();
+  for(let stop=0;stop<3;stop++)await tour.getByRole("button",{name:"Next stop"}).click();
+  await tour.getByRole("button",{name:"Finish expedition"}).click();
+  await tour.getByRole("heading",{name:"Summit reached."}).waitFor();
+  await tour.getByRole("button",{name:"Return to atlas"}).click();
+  await tour.getByRole("button",{name:/Expedition log/}).click();
+  await tour.getByText("✓ Complete",{exact:true}).waitFor();
+  await tour.getByRole("button",{name:"Close expedition log"}).click();
   assert.equal(await memberPage.locator(".premium-gateway").count(),0);
   await memberPage.getByRole("button",{name:"Close Pebble panel"}).click();
   await memberPage.request.post(url+"__test/advance?ms=60001");await memberPage.reload();
@@ -203,4 +214,5 @@ try {
   console.log(mode.name,"member PASS");
  }
 }finally{await browser?.close();server.kill()}
+
 
