@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {generateKeyPairSync,sign,createHash} from "node:crypto";
+import {sendInvitationEmails} from "../server/invite-email.js";
 import {createMemberHandler} from "../api/member.js";
 import {googleStart,googleConfig,verifyGoogleIdToken} from "../server/google-oauth.js";
 import {hash,loginInput,makeMemberStore,cookieToken,memberCookieName,memberNamespace} from "../server/members.js";
@@ -33,7 +34,25 @@ assert.match((await handler(new Request(cb,{headers:{cookie}}))).headers.get("lo
 res=await handler(post({action:"start",code:""},{Origin:"https://elsewhere.test"}));assert.equal(res.status,403);
 res=await handler(post({action:"invite",email:"friend@example.com"}));assert.equal(res.status,401);
 res=await handler(post({action:"invite",email:"friend@example.com"},{cookie:session}));assert.equal(res.status,200);
-assert.equal(calls.at(-1).input.emailKey,hash("friend@example.com"));assert.equal(calls.at(-1).input.session,hash(session.split("=")[1]));
+const inviteCall=calls.find(x=>x.op==="invite");
+assert.equal(inviteCall.input.emailKey,hash("friend@example.com"));assert.equal(inviteCall.input.session,hash(session.split("=")[1]));
+assert.equal((await res.json()).inviteDelivery.status,"not-configured");
+assert.equal(calls.at(-1).op,"mark-invites");
+res=await handler(post({action:"invite-batch",emails:["friend1@gmail.com","friend2@gmail.com","FRIEND2@gmail.com"]},{cookie:session}));
+assert.equal(res.status,200);assert.equal((await res.json()).inviteDelivery.count,2);
+assert.equal(calls.at(-2).op,"invite-batch");assert.equal(calls.at(-2).input.items.length,2);
+assert.equal((await handler(post({action:"invite-batch",emails:["invalid"]},{cookie:session}))).status,400);
+assert.equal((await handler(post({action:"mark-invites",emailStatus:"submitted"},{cookie:session}))).status,400);
+let sent;
+const emailEnv={SUMMITS_EMAIL_API_KEY:"test-only",SUMMITS_EMAIL_FROM:"SUMMITS <test@example.com>",SUMMITS_AUTH_ORIGIN:origin};
+const recipients=[{email:"friend@gmail.com",invitationId:"one"},{email:"friend2@gmail.com",invitationId:"two"}];
+assert.equal(await sendInvitationEmails(emailEnv,"owner@gmail.com",recipients,async(url,options)=>{
+  sent=JSON.parse(options.body);assert.equal(url,"https://api.resend.com/emails/batch");assert.match(options.headers["Idempotency-Key"],/^summits-invite\/[a-f0-9]{64}$/);
+  return new Response(JSON.stringify({data:[{id:"one"},{id:"two"}]}));
+}),"submitted");
+assert.equal(sent.length,2);assert.deepEqual(sent[0].to,["friend@gmail.com"]);assert.match(sent[0].text,/owner@gmail.com has invited you/);assert.ok(sent[0].text.includes(origin+"/?membership=invite"));
+assert.equal(await sendInvitationEmails(emailEnv,"owner@gmail.com",recipients,async()=>new Response("Error",{status:429})),"failed");
+assert.equal(await sendInvitationEmails({},"owner@gmail.com",recipients),"not-configured");
 assert.equal((await handler(post({action:"verify-payment"},{cookie:session}))).status,400);
 assert.equal((await handler(post({action:"create-profile",name:"  "},{cookie:session}))).status,400);
 assert.equal((await handler(post({action:"progress",profileId:"x",correct:true},{cookie:session}))).status,400);

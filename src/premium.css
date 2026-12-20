@@ -84,3 +84,5 @@ dialog.premium-gateway::backdrop{background:#02060cbb;backdrop-filter:blur(6px)}
 .membership-form label{font-size:12px;color:var(--premium-muted)}
 .membership-form>div{display:flex;gap:8px;flex-wrap:wrap}
 .membership-form input{min-width:120px;flex:1;padding:10px;border:1px solid var(--premium-border);border-radius:8px;background:#ffffff06;color:#fff}
+
+.membership-form textarea{resize:vertical;min-height:80px;padding:10px;border:1px solid var(--premium-border);border-radius:8px;background:#ffffff06;color:#fff;font:13px/1.5 "Space Grotesk",sans-serif}

@@ -173,8 +173,33 @@ try {
   await reopen.getByLabel("Unlimited access").waitFor();
   assert.equal((await (await reopen.request.get(url+"api/pebble")).json()).unlimited,true);
   assert.deepEqual(errors,[]);
-  console.log(mode.name,"PASS");
+  console.log(mode.name,"guest PASS");
   await ctx.close();
+  const memberContext=await browser.newContext(mode);const memberPage=await memberContext.newPage();
+  await memberPage.request.post(url+"__test/member");
+  await memberPage.goto(url+"#home");await memberPage.locator(".pebble-launch").waitFor();
+  assert.equal(await memberPage.locator("nav .premium-crown").count(),0);
+  assert.match(await memberPage.locator(".pebble-trial-time").innerText(),/∞/);
+  const openMemberNav=async label=>{
+    const button=memberPage.getByRole("button",{name:label,exact:true});
+    if(!await button.isVisible())await memberPage.getByRole("button",{name:"Navigation menu"}).click();
+    await button.click();
+  };
+  await openMemberNav("Learning");await memberPage.locator(".summit-dashboard").waitFor();
+  assert.equal(await memberPage.locator(".premium-gateway").count(),0);
+  assert.match(await memberPage.locator(".summit-metrics").innerText(),/80%/);
+  await memberPage.getByRole("button",{name:"Manage membership"}).click();
+  await memberPage.getByRole("heading",{name:"Your Membership."}).waitFor();
+  assert.equal(await memberPage.locator(".premium-plans").count(),0);
+  await memberPage.getByRole("button",{name:"Close premium"}).click();
+  await openMemberNav("Tour");await memberPage.getByRole("heading",{name:"Guided tours are coming."}).waitFor();
+  assert.equal(await memberPage.locator(".premium-gateway").count(),0);
+  await memberPage.getByRole("button",{name:"Close Pebble panel"}).click();
+  await memberPage.request.post(url+"__test/advance?ms=60001");await memberPage.reload();
+  await memberPage.locator("nav .premium-crown").first().waitFor({state:"attached"});
+  assert.equal(await memberPage.locator("nav .premium-crown").count(),2);
+  await memberContext.close();
+  console.log(mode.name,"member PASS");
  }
 }finally{await browser?.close();server.kill()}
 

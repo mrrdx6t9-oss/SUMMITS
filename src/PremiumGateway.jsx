@@ -54,7 +54,7 @@ function TestQr({qr,onRegenerate}){
 export function PremiumGateway({intent,access,remaining,onClose,onFree,onMembershipChange,onLearning}){
   const dialog=useRef(null),alive=useRef(true),appliedCode=useRef("");
   const [qr,setQr]=useState(null);
-  const [account,setAccount]=useState(access?.member||null),[authEnabled,setAuthEnabled]=useState(false);
+  const [account,setAccount]=useState(access?.member||null),[authEnabled,setAuthEnabled]=useState(false),[checkingMember,setCheckingMember]=useState(true);
   const [catalog,setCatalog]=useState(null),[quote,setQuote]=useState(null),[selected,setSelected]=useState("temporary-i"),[code,setCode]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
   useEffect(()=>{
     alive.current=true;
@@ -70,7 +70,7 @@ export function PremiumGateway({intent,access,remaining,onClose,onFree,onMembers
   }
   useEffect(()=>{
     load();
-    memberRequest().then(data=>{if(alive.current){setAccount(data.member);setAuthEnabled(data.enabled)}}).catch(()=>{});
+    memberRequest().then(data=>{if(alive.current){setAccount(data.member);setAuthEnabled(data.enabled)}}).catch(()=>{}).finally(()=>{if(alive.current)setCheckingMember(false)});
   },[]);
   async function signIn(claim=false){
     if(busy||!authEnabled)return;
@@ -81,7 +81,7 @@ export function PremiumGateway({intent,access,remaining,onClose,onFree,onMembers
     }catch(e){if(alive.current)setError(e.message);setBusy(false)}
   }
   function memberChanged(next){
-    setAccount(next);onMembershipChange?.();
+    setAccount(next);onMembershipChange?.();if(!next&&account?.active)onClose();
   }
   const plans=quote?.plans||catalog?.plans||[];
   const plan=plans.find(p=>p.id===selected);
@@ -109,14 +109,18 @@ export function PremiumGateway({intent,access,remaining,onClose,onFree,onMembers
     }catch(e){if(alive.current)setError(e.message)}
     finally{if(alive.current)setBusy(false)}
   }
+  const memberOnly=Boolean(account?.active)||checkingMember&&(intent.mode==="membership"||intent.authResult==="signed-in");
   return <dialog ref={dialog} data-season={intent.season||"winter"} className="premium-gateway" aria-labelledby="premium-title" data-lenis-prevent onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===dialog.current)onClose()}}>
     <div className="premium-shell">
       <div className="premium-top">
-        <div><div className="premium-kicker">SUMMITS / {intent.mode==="learning"?"LEARNING":intent.mode==="tour"?"TOUR":"EXPEDITION ACCESS"}</div><h1 id="premium-title">Explore <em>Premium.</em></h1></div>
+        <div><div className="premium-kicker">SUMMITS / {intent.mode==="learning"?"LEARNING":intent.mode==="tour"?"TOUR":"EXPEDITION ACCESS"}</div><h1 id="premium-title">{memberOnly?<>Your <em>Membership.</em></>:<>Explore <em>Premium.</em></>}</h1></div>
         <button className="premium-close" type="button" onClick={onClose} aria-label="Close premium">×</button>
       </div>
-      {intent.authResult&&intent.authResult!=="signed-in"&&<p role="alert" className="premium-error">{intent.authResult==="no-membership"?"No membership found for this Google account. Use an eligible code or ask the owner to invite you.":"Google sign-in could not complete. Try again."}</p>}
+      {intent.authResult&&!["signed-in","invite"].includes(intent.authResult)&&<p role="alert" className="premium-error">{intent.authResult==="no-membership"?"No membership found for this Google account. Use an eligible code or ask the owner to invite you.":"Google sign-in could not complete. Try again."}</p>}
       {account&&<Membership member={account} onChange={memberChanged} onLearning={onLearning} onError={setError} busy={busy} setBusy={setBusy}/>}
+      {memberOnly&&!account&&<p role="status">Opening your membership…</p>}
+      {memberOnly&&error&&<p className="premium-error" role="alert">{error}</p>}
+      {!memberOnly&&<>
       <p className="premium-intro">Choose your expedition pass. Unlock Learning and guided Tours.</p>
       {loading&&<p role="status">Loading plans…</p>}
       {!loading&&!catalog&&<button className="premium-secondary" type="button" onClick={load}>Try again</button>}
@@ -140,6 +144,7 @@ export function PremiumGateway({intent,access,remaining,onClose,onFree,onMembers
       </div>}
       {qr&&<TestQr qr={qr} onRegenerate={generateQr}/>}
       <div className="premium-returning"><span>Already a premium member?</span><button type="button" className="premium-secondary" disabled={busy||!authEnabled||Boolean(account)} onClick={()=>signIn(false)}>Sign in with Google</button><small>{account?"Signed in":authEnabled?"Use your purchase or invited Google account.":"Account setup pending."}</small></div>
+      </>}
     </div>
   </dialog>;
 }

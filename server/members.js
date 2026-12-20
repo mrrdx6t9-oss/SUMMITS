@@ -44,7 +44,7 @@ local function active(m) return m.expiresAt==0 or now<m.expiresAt end
 local function view(m,a,slot)
   local accounts={}
   if a.role=="owner" then
-    for key,acc in pairs(m.accounts) do accounts[key]={email=acc.email,role=acc.role,verified=acc.subject~=nil} end
+    for key,acc in pairs(m.accounts) do accounts[key]={email=acc.email,role=acc.role,verified=acc.subject~=nil,invitationId=acc.invitationId,emailStatus=acc.emailStatus} end
   end
   return cjson.encode({id=m.id,plan=m.plan,expiresAt=m.expiresAt,active=active(m),devices=m.devices,profileLimit=m.profileLimit,accountCount=count(m.accounts),accounts=accounts,profiles=m.profiles,selectedProfile=a.profile,role=a.role,email=a.email,serverNow=now})
 end
@@ -95,13 +95,34 @@ if op=="logout" then
   return cjson.encode({ok=true})
 end
 if not active(m) then return fail("Membership expired.",403) end
-if op=="invite" then
+if op=="invite" or op=="invite-batch" then
   if a.role~="owner" then return fail("Only the owner can invite accounts.",403) end
-  if count(m.accounts)>=m.devices then return fail("All account slots are in use.",409) end
-  if read("email:"..input.emailKey) or m.accounts[input.emailKey] then return fail("Email already authorized or invited.",409) end
-  m.accounts[input.emailKey]={email=input.email,role="member",profile=a.profile}
-  write("email:"..input.emailKey,{id=id})
-  write("invite:"..input.emailKey,{id=id,slot=input.emailKey})
+  local items=input.items or {input}
+  if #items==0 or #items>15 or count(m.accounts)+#items>m.devices then return fail("Not enough authorized account slots.",409) end
+  local seen={}
+  for _,item in ipairs(items) do
+    if seen[item.emailKey] or read("email:"..item.emailKey) or m.accounts[item.emailKey] then return fail("An email is already authorized or invited.",409) end
+    seen[item.emailKey]=true
+  end
+  local day=math.floor(now/86400000)
+  if m.inviteDay~=day then m.inviteDay=day;m.inviteCount=0 end
+  if (m.inviteCount or 0)+#items>15 then return fail("Daily invitation limit reached.",429) end
+  local globalKey=ns.."invite-count:"..day
+  local globalCount=tonumber(redis.call("GET",globalKey) or "0")
+  if globalCount+#items>60 then return fail("Daily invitation capacity reached.",429) end
+  redis.call("SET",globalKey,tostring(globalCount+#items),"EX",172800)
+  m.inviteCount=(m.inviteCount or 0)+#items
+  for _,item in ipairs(items) do
+    m.accounts[item.emailKey]={email=item.email,role="member",profile=a.profile,invitationId=item.invitationId,emailStatus="pending"}
+    write("email:"..item.emailKey,{id=id})
+    write("invite:"..item.emailKey,{id=id,slot=item.emailKey})
+  end
+elseif op=="mark-invites" then
+  if a.role~="owner" then return fail("Only the owner can manage invitations.",403) end
+  for _,item in ipairs(input.items) do
+    local target=m.accounts[item.emailKey]
+    if target and target.invitationId==item.invitationId then target.emailStatus=input.emailStatus end
+  end
 elseif op=="remove" then
   if a.role~="owner" then return fail("Only the owner can remove accounts.",403) end
   local target=m.accounts[input.slot]

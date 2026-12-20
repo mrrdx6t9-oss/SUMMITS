@@ -38,7 +38,7 @@ function useQuery(q) {
   }, [q]);
   return value;
 }
-function Header({ page, sound, setSound, go, day, toggleDay, openPremium }) {
+function Header({ page, sound, setSound, go, day, toggleDay, openPremium, premium }) {
   const [menu, set] = useState(false);
   useEffect(() => {
     const esc = (e) => {
@@ -74,8 +74,8 @@ function Header({ page, sound, setSound, go, day, toggleDay, openPremium }) {
             {name}
           </a>
         ))}
-        <button className="premium-nav" onClick={()=>{set(false);openPremium("learning")}}><Crown/> Learning</button>
-        <button className="premium-nav" onClick={()=>{set(false);openPremium("tour")}}><Crown/> Tour</button>
+        <button className={premium?"member-nav":"premium-nav"} onClick={()=>{set(false);openPremium("learning")}}>{!premium&&<Crown/>} Learning</button>
+        <button className={premium?"member-nav":"premium-nav"} onClick={()=>{set(false);openPremium("tour")}}>{!premium&&<Crown/>} Tour</button>
       </nav>
       <div className="tools">
         <button
@@ -502,7 +502,10 @@ function App({remaining,access,refresh,openPremium,freeLearningRequest}) {
     return () => clearInterval(timer);
   }, [playing, season]);
   const climate = { season, choose, playing, play };
-  const showPremium=mode=>{setPebbleMode(null);openPremium({mode,season:seasons[season]});};
+  const showPremium=mode=>{
+    if(access.member?.active&&(mode==="learning"||mode==="tour")){setPebbleMode(mode);return;}
+    setPebbleMode(null);openPremium({mode,season:seasons[season]});
+  };
   const openPebble=mode=>{if(mode==="learning"||mode==="tour")showPremium(mode);else setPebbleMode(mode);};
   const next = (page + 1) % 4;
   useLayoutEffect(() => {
@@ -541,7 +544,7 @@ function App({remaining,access,refresh,openPremium,freeLearningRequest}) {
           setDay(!day);
         }}
         page={page}
-        openPremium={showPremium}
+        openPremium={showPremium} premium={access.member?.active===true}
         sound={sound}
         setSound={setSound}
         go={(i) => {
@@ -577,7 +580,7 @@ function App({remaining,access,refresh,openPremium,freeLearningRequest}) {
           </div>
         </footer>
       </main>
-      <Pebble {...{page,remaining,access,refresh}} mode={pebbleMode} setMode={openPebble}/>
+      <Pebble {...{page,remaining,access,refresh}} mode={pebbleMode} setMode={openPebble} onManageMembership={()=>showPremium("membership")}/>
       {!reduced && !pebbleMode && (
         <>
           <Particles page={page} />

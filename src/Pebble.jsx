@@ -3,6 +3,7 @@ import { pages } from "./data";
 import { initialPrefs, initialProgress, nextPractice, storePrefs, storeProgress } from "./learning";
 import { pebbleRequest, timeText } from "./TrialGate";
 import {memberRequest} from "./Membership";
+import "./learning-dashboard.css";
 
 export function Crown() {
   return <svg className="premium-crown" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m2 6 5.4 4.8L12 3l4.6 7.8L22 6l-2.7 12H4.7L2 6ZM5 20h14v2H5z"/></svg>;
@@ -66,7 +67,31 @@ function InlineSources({message}) {
   </>;
 }
 
-function Learning({progress,onAnswer,requestAI,available,busy,error,go,chapter,premiumProfile}) {
+function LearningDashboard({member,profile,progress,next,go,onManage,quota}){
+  const total=pages.length,explored=progress.visited.length,completion=Math.round(explored/total*100);
+  const accuracy=progress.attempted?Math.round(progress.correct/progress.attempted*100):0;
+  return <div className="summit-dashboard">
+    <section className="summit-learning-hero">
+      <div className="summit-hero-copy"><span className="summit-eyebrow">SUMMITS / LEARNING</span>
+        <h3>Every ascent<br/> <em>begins here.</em></h3>
+        <p>Welcome, {profile}. Your mountain classroom awaits.</p>
+        <div className="summit-hero-actions"><button className="pebble-primary" onClick={()=>document.getElementById("learning-practice")?.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}>Start practice</button><button className="pebble-secondary" onClick={onManage}>Manage membership</button></div>
+      </div>
+      <div className="summit-pass"><img src="./mark.svg" alt="" width="44" height="33"/><strong>{member.plan==="permanent"?"Permanent":member.plan.replaceAll("-"," ")}</strong><span>{member.expiresAt===0?"Lifetime access":new Date(member.expiresAt).toLocaleDateString(undefined,{dateStyle:"medium"})+" expiry"}</span></div>
+    </section>
+    <section className="summit-metrics" aria-label="Learning dashboard statistics">
+      <div className="summit-metric summit-completion"><div className="summit-ring" style={{"--completion":completion+"%"}}><strong>{completion}%</strong></div><div><small>Journey progress</small><strong>{explored} / {total}</strong><span>Chapters explored</span></div></div>
+      <div className="summit-metric"><small>Quiz accuracy</small><strong>{progress.attempted?accuracy+"%":"—"}</strong><span>{progress.correct} correct answers</span><progress value={progress.correct} max={Math.max(1,progress.attempted)} aria-label="Quiz accuracy"/></div>
+      <div className="summit-metric"><small>Practice attempts</small><strong>{progress.attempted}</strong><span>Questions completed</span></div>
+      <div className="summit-metric"><small>Pebble AI</small><strong>{quota}</strong><span>Requests left today</span></div>
+    </section>
+    <div className="summit-route">
+      <section className="summit-chapters"><h3>Your learning trail</h3><div className="summit-trail-list">{pages.map(name=><button key={name} onClick={()=>go(name)} className={progress.visited.includes(name)?"visited":""}><span aria-hidden="true">{progress.visited.includes(name)?"✓":"◯"}</span><div><strong>{name}</strong><small>{progress.visited.includes(name)?"Explored":"Not explored yet"}</small></div><span aria-hidden="true">↗</span></button>)}</div></section>
+      <section className="summit-next"><small>YOUR NEXT ASCENT</small><h3>{next}</h3><p>{explored<total?"Follow the trail to a new chapter.":"Revisit a chapter and deepen your understanding."}</p><button className="pebble-primary" onClick={()=>go(next)}>Explore {next}</button></section>
+    </div>
+  </div>;
+}
+function Learning({progress,onAnswer,requestAI,available,busy,error,go,chapter,premiumProfile,member,onManage,quota}) {
   const [topic,setTopic]=useState(chapter===0?"Home":chapter===1?"Formation":"Biodiversity");
   const [question,setQuestion]=useState(()=>nextPractice(topic));
   const [answer,setAnswer]=useState(null);
@@ -82,7 +107,8 @@ function Learning({progress,onAnswer,requestAI,available,busy,error,go,chapter,p
     onAnswer(i===question.answer);
   };
   const next=pages.find(x=>!progress.visited.includes(x)) || (progress.correct<progress.attempted?"Formation":"Biodiversity");
-  return <div className="pebble-learning">
+  return <div className={"pebble-learning"+(member?" premium-learning":"")}>
+    {member?<LearningDashboard member={member} profile={premiumProfile||"Explorer"} progress={progress} next={next} go={go} onManage={onManage} quota={quota}/>:<>
     <div className="learning-progress">
       <div><small>Chapters explored</small><strong>{progress.visited.length} / 4</strong><progress value={progress.visited.length} max="4" aria-label="Chapter progress"/></div>
       <div><small>Correct answers</small><strong>{progress.correct} / {progress.attempted}</strong><progress value={progress.correct} max={Math.max(1,progress.attempted)} aria-label="Quiz accuracy"/></div>
@@ -91,7 +117,8 @@ function Learning({progress,onAnswer,requestAI,available,busy,error,go,chapter,p
       <small>PERSONALISED RECOMMENDATION</small><h3>Explore {next}</h3><p>{progress.visited.length<4?"Continue with a chapter you haven't visited.":"Revisit a chapter and deepen your understanding."}</p>
       <button className="pebble-secondary" onClick={()=>go(next)}>Open {next} ↗</button>
     </section>
-    <section className="learning-quiz">
+    </>}
+    <section className="learning-quiz" id="learning-practice">
       <label htmlFor="learning-topic">Quiz topic</label>
       <select id="learning-topic" value={topic} onChange={e=>switchTopic(e.target.value)} disabled={busy}>
         <option>Home</option><option>Formation</option><option>Biodiversity</option>
@@ -108,9 +135,10 @@ function Learning({progress,onAnswer,requestAI,available,busy,error,go,chapter,p
   </div>;
 }
 
-export function Pebble({page,remaining,access,refresh,mode,setMode}) {
+export function Pebble({page,remaining,access,refresh,mode,setMode,onManageMembership}) {
   const [prefs,setPrefs]=useState(initialPrefs),[progress,setProgress]=useState(initialProgress);
   const member=access.member;
+  const displayRemaining=member?.active?Infinity:remaining;
   const profileId=member?.selectedProfile;
   const profile=member?.profiles?.[profileId];
   const displayedProgress=profile?{attempted:profile.attempted,correct:profile.correct,visited:Object.keys(profile.visited||{})}:progress;
@@ -189,15 +217,15 @@ export function Pebble({page,remaining,access,refresh,mode,setMode}) {
   return <>
     <aside className="pebble-dock" aria-label="Pebble assistant and time remaining">
       <button className="pebble-launch" aria-label="Open Pebble AI assistant" onClick={()=>setMode("chat")}><PebbleArt mood={mood} chapter={page}/><span>Pebble</span></button>
-      <span className={"pebble-trial-time "+(remaining<30000?"low":"")} aria-label={member?"Premium membership time remaining":remaining===Infinity?"Unlimited access":"Trial time remaining"}><span aria-hidden="true">◷ </span>{timeText(remaining)}</span>
+      <span className={"pebble-trial-time "+(displayRemaining<30000?"low":"")} aria-label={member?"Premium access":displayRemaining===Infinity?"Unlimited access":"Trial time remaining"}><span aria-hidden="true">◷ </span>{timeText(displayRemaining)}</span>
     </aside>
     {mode&&<Panel key={mode} mode={mode} full={full||mode==="learning"} onClose={close}>
       <div className="pebble-panel-top">
         <div className="pebble-panel-name"><PebbleArt mood={mood} chapter={page} small/><div><h2 id="pebble-panel-title">{mode==="chat"?"Pebble":mode==="learning"?"Learning":"Tour"}</h2><p>{mode==="chat"?"Mountain companion":mode==="learning"?"Your mountain classroom":"Premium experience"}</p></div></div>
-        <div className="pebble-panel-controls"><span className="pebble-countdown" aria-label={remaining===Infinity?"Unlimited access":"Access time remaining"}>{timeText(remaining)}</span>{mode==="chat"&&<button aria-label={full?"Restore assistant size":"Expand assistant"} onClick={()=>setFull(f=>!f)}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={full?"M4 9h5V4m6 16v-5h5M9 9 4 4m11 11 5 5":"M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"}/></svg></button>}<button aria-label="Close Pebble panel" onClick={close}>×</button></div>
+        <div className="pebble-panel-controls"><span className="pebble-countdown" aria-label={displayRemaining===Infinity?"Unlimited access":"Access time remaining"}>{timeText(displayRemaining)}</span>{mode==="chat"&&<button aria-label={full?"Restore assistant size":"Expand assistant"} onClick={()=>setFull(f=>!f)}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={full?"M4 9h5V4m6 16v-5h5M9 9 4 4m11 11 5 5":"M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"}/></svg></button>}<button aria-label="Close Pebble panel" onClick={close}>×</button></div>
       </div>
-      {mode==="tour"?<div className="pebble-tour"><Crown/><h3>Guided tours are coming.</h3><p>Personalised premium tours and payment access will be added in a future release.</p><button className="pebble-primary" onClick={()=>setMode("learning")}>Explore Learning</button></div>:
-       mode==="learning"?<Learning progress={displayedProgress} premiumProfile={profile?.name} onAnswer={correct=>{
+      {mode==="tour"?<div className="pebble-tour">{!member&&<Crown/>}<h3>Guided tours are coming.</h3><p>Your guided expeditions are not available yet.</p><button className="pebble-primary" onClick={()=>setMode("learning")}>Explore Learning</button></div>:
+       mode==="learning"?<Learning progress={displayedProgress} premiumProfile={profile?.name} member={member} onManage={onManageMembership} quota={quota} onAnswer={correct=>{
         if(profileId)memberRequest({action:"progress",profileId,correct}).then(()=>refresh()).catch(e=>setError(e.message));
         else setProgress(p=>({...p,attempted:p.attempted+1,correct:p.correct+(correct?1:0)}));
         setHappy(correct)}} requestAI={requestAI} available={available} busy={busy} error={error} go={go} chapter={page}/>:

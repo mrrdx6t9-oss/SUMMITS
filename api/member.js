@@ -2,6 +2,8 @@ import {authCookie,cookieToken,oauthCookieName,memberCookieName,SESSION_TTL,hash
 import {googleConfig,googleStart,googleFinish} from "../server/google-oauth.js";
 import {plansFor,discountFor} from "../server/premium-catalog.js";
 import {makeQuoteLimiter} from "./premium.js";
+import {sendInvitationEmails} from "../server/invite-email.js";
+import {randomUUID} from "node:crypto";
 
 const json=(value,status=200,cookie)=>new Response(JSON.stringify(value),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...(cookie?{"Set-Cookie":cookie}:{})}});
 function bounce(request,result,cookie){
@@ -11,7 +13,7 @@ function bounce(request,result,cookie){
   return new Response(null,{status:303,headers:h});
 }
 const idPattern=/^[a-f0-9-]{36}$/;
-export function createMemberHandler({env=process.env,store,oauthFinish=googleFinish,limiter,fetcher=fetch,clock=Date.now}={}){
+export function createMemberHandler({env=process.env,store,oauthFinish=googleFinish,limiter,fetcher=fetch,sendInvites=sendInvitationEmails,clock=Date.now}={}){
   return async request=>{
     const url=new URL(request.url);
     const isCallback=request.method==="GET"&&url.searchParams.get("oauth")==="callback";
@@ -56,9 +58,12 @@ export function createMemberHandler({env=process.env,store,oauthFinish=googleFin
       const token=cookieToken(request);
       if(!token)return json({error:"Sign in with Google to continue."},401);
       const input={session:hash(token)};
-      if(body.action==="invite"){
-        if(!validEmail(body.email))return json({error:"Enter a valid Google account email."},400);
-        input.email=body.email.trim().toLowerCase();input.emailKey=hash(input.email);
+      if(body.action==="invite"||body.action==="invite-batch"){
+        const rawEmails=body.action==="invite"?[body.email]:body.emails;
+        if(!Array.isArray(rawEmails)||!rawEmails.length||rawEmails.length>15||rawEmails.some(e=>typeof e!=="string"||!validEmail(e.trim())))return json({error:"Enter valid Google account emails (up to 15)."},400);
+        const emails=[...new Set(rawEmails.map(e=>e.trim().toLowerCase()))];
+        input.items=emails.map(email=>({email,emailKey:hash(email),invitationId:randomUUID()}));
+        if(body.action==="invite")Object.assign(input,input.items[0]);
       }else if(body.action==="remove"){
         if(!/^[a-f0-9]{64}$/.test(body.slot||""))return json({error:"Invalid account."},400);
         input.slot=body.slot;
@@ -78,6 +83,14 @@ export function createMemberHandler({env=process.env,store,oauthFinish=googleFin
       }else if(body.action!=="logout")return json({error:"Unknown membership action."},400);
       const result=await db.transition(body.action,input,clock());
       if(result.error)return json({error:result.error},result.status||400);
+      if(body.action==="invite"||body.action==="invite-batch"){
+        // Only a successful atomic invitation permits notification. Email failure
+        // never rolls back access or falsely reports a successful send.
+        let emailStatus="failed";
+        try{emailStatus=await sendInvites(env,result.email,input.items,fetcher)}catch{}
+        const updated=await db.transition("mark-invites",{session:input.session,items:input.items,emailStatus},clock()).catch(()=>null);
+        return json({...((updated&&!updated.error&&updated.accounts)?updated:result),inviteDelivery:{status:emailStatus,count:input.items.length}});
+      }
       return json(result,200,body.action==="logout"?authCookie(memberCookieName,"",0,request):undefined);
     }catch{
       return isCallback?bounce(request,"failed"):json({error:"Membership service unavailable. Try again."},503);
