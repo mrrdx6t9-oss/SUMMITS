@@ -4,6 +4,7 @@ import { initialPrefs, initialProgress, nextPractice, storePrefs, storeProgress 
 import { pebbleRequest, timeText } from "./TrialGate";
 import {memberRequest} from "./Membership";
 import "./learning-dashboard.css";
+const Expedition=React.lazy(()=>import("./expedition/Expedition.jsx"));
 
 export function Crown() {
   return <svg className="premium-crown" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m2 6 5.4 4.8L12 3l4.6 7.8L22 6l-2.7 12H4.7L2 6ZM5 20h14v2H5z"/></svg>;
@@ -46,7 +47,7 @@ function Panel({mode,full,onClose,children}) {
     dialog.showModal();
     return ()=>{if(dialog.open)dialog.close()};
   },[]);
-  return <dialog ref={node} className={"pebble-panel "+(full?"pebble-full ":"")+(mode==="tour"?"pebble-tour-panel":"")} aria-labelledby="pebble-panel-title" data-lenis-prevent
+  return <dialog ref={node} className={"pebble-panel "+(full?"pebble-full ":"")+(mode==="tour"?"pebble-tour-panel":mode==="learning"?"fs-fullscreen":"")} aria-labelledby="pebble-panel-title" data-lenis-prevent
     onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===node.current)onClose()}}>
     <div className="pebble-panel-inner">{children}</div>
   </dialog>;
@@ -147,6 +148,8 @@ export function Pebble({page,remaining,access,refresh,mode,setMode,onManageMembe
   const [listening,setListening]=useState(false),[speaking,setSpeaking]=useState(false);
   const [quota,setQuota]=useState(access.requestsRemaining);
   const [happy,setHappy]=useState(false);
+  const [classicLearning,setClassicLearning]=useState(false);
+  useEffect(()=>{if(mode!=="learning")setClassicLearning(false)},[mode]);
   const recognition=useRef(null),log=useRef(null),alive=useRef(true),busyRef=useRef(false);
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;recognition.current?.abort();window.speechSynthesis?.cancel()}},[]);
   useEffect(()=>{setQuota(access.requestsRemaining)},[access.requestsRemaining]);
@@ -225,10 +228,10 @@ export function Pebble({page,remaining,access,refresh,mode,setMode,onManageMembe
         <div className="pebble-panel-controls"><span className="pebble-countdown" aria-label={displayRemaining===Infinity?"Unlimited access":"Access time remaining"}>{timeText(displayRemaining)}</span>{mode==="chat"&&<button aria-label={full?"Restore assistant size":"Expand assistant"} onClick={()=>setFull(f=>!f)}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={full?"M4 9h5V4m6 16v-5h5M9 9 4 4m11 11 5 5":"M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"}/></svg></button>}<button aria-label="Close Pebble panel" onClick={close}>×</button></div>
       </div>
       {mode==="tour"?<div className="pebble-tour">{!member&&<Crown/>}<h3>Guided tours are coming.</h3><p>Your guided expeditions are not available yet.</p><button className="pebble-primary" onClick={()=>setMode("learning")}>Explore Learning</button></div>:
-       mode==="learning"?<Learning progress={displayedProgress} premiumProfile={profile?.name} member={member} onManage={onManageMembership} quota={quota} onAnswer={correct=>{
+       mode==="learning"?(!classicLearning?<React.Suspense fallback={<div className="fs-loading">Preparing base camp…</div>}><Expedition key={profileId||"guest"} member={member} profileName={profile?.name} quota={quota} onQuota={setQuota} onManage={onManageMembership} legacy={()=>setClassicLearning(true)}/></React.Suspense>:<><div style={{padding:"10px 20px"}}><button className="pebble-secondary" onClick={()=>setClassicLearning(false)}>← Back to expedition</button></div><Learning progress={displayedProgress} premiumProfile={profile?.name} member={member} onManage={onManageMembership} quota={quota} onAnswer={correct=>{
         if(profileId)memberRequest({action:"progress",profileId,correct}).then(()=>refresh()).catch(e=>setError(e.message));
         else setProgress(p=>({...p,attempted:p.attempted+1,correct:p.correct+(correct?1:0)}));
-        setHappy(correct)}} requestAI={requestAI} available={available} busy={busy} error={error} go={go} chapter={page}/>:
+        setHappy(correct)}} requestAI={requestAI} available={available} busy={busy} error={error} go={go} chapter={page}/></>):
        <>
         <div className="pebble-chat-tools">
           <label><input type="checkbox" checked={prefs.research} disabled={busy} onChange={e=>setPrefs(p=>({...p,research:e.target.checked}))}/> Research web</label>
