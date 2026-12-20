@@ -1,17 +1,23 @@
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from "react";
 
 export async function pebbleRequest(payload) {
-  const response = await fetch("/api/pebble", {
+  let response;
+  try { response = await fetch("/api/pebble", {
     credentials:"same-origin", cache:"no-store",
     ...(payload ? {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)} : {}),
     signal:AbortSignal.timeout(55000),
-  });
-  const data = await response.json().catch(()=>({}));
+  }); } catch(error) {
+    if (typeof navigator!=="undefined" && navigator.onLine===false) throw new Error("You are offline. Reconnect to use Pebble online.");
+    if (error?.name==="TimeoutError" || error?.name==="AbortError") throw new Error("Pebble took too long to respond. Your question is saved; try again.");
+    throw new Error("Pebble could not connect. Check your connection and try again.");
+  }
+  const data = await response.json().catch(()=>null);
   if (!response.ok) {
-    const error = new Error(data.error || "Pebble service is unavailable.");
-    error.expired = data.expired === true;
+    const error = new Error(data?.error || "Pebble service is unavailable.");
+    error.expired = data?.expired === true;
     throw error;
   }
+  if (!data || typeof data!=="object" || Array.isArray(data)) throw new Error("Pebble received an unexpected response. Try again.");
   return data;
 }
 
@@ -110,3 +116,4 @@ export function TrialGate({children}) {
     </div>
   </main>;
 }
+

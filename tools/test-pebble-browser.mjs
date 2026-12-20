@@ -72,6 +72,7 @@ try {
   await page.getByRole("button",{name:"Close Pebble panel"}).click();
   assert.equal((await (await page.request.get(url+"api/pebble")).json()).expiresAt,trial.expiresAt);
   await openNav("Learning");
+  await page.locator(".course-tabs").getByRole("button",{name:"Practice",exact:true}).click();
   await page.getByRole("button",{name:"Generate AI quiz"}).click();
   await page.getByRole("button",{name:"A Plate collision"}).click();
   await page.getByText("Correct!",{exact:true}).waitFor();
@@ -97,7 +98,7 @@ try {
   assert.equal(persisted,trial.expiresAt);
   const learningButton=reopen.getByRole("button",{name:"Learning",exact:true});
   if(!await learningButton.isVisible())await reopen.getByRole("button",{name:"Navigation menu"}).click();
-  await learningButton.click();await reopen.locator(".learning-progress").waitFor();
+  await learningButton.click();await reopen.locator(".course-tabs").getByRole("button",{name:"Practice",exact:true}).click();await reopen.locator(".learning-progress").waitFor();
   assert.ok((await reopen.locator(".learning-progress").innerText()).includes("1 / 1"));
   await reopen.getByRole("button",{name:"Close Pebble panel"}).click();
   await reopen.reload();await reopen.locator(".pebble-launch").waitFor();
@@ -146,3 +147,4 @@ try {
   await ctx.close();
  }
 }finally{await browser?.close();server.kill()}
+

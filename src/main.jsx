@@ -573,7 +573,7 @@ function App({remaining,access,refresh}) {
           </div>
         </footer>
       </main>
-      <Pebble {...{page,remaining,access,refresh}} mode={pebbleMode} setMode={setPebbleMode}/>
+      <Pebble {...{page,remaining,access,refresh,season}} mode={pebbleMode} setMode={setPebbleMode}/>
       {!reduced && !pebbleMode && (
         <>
           <Particles page={page} />
@@ -583,3 +583,4 @@ function App({remaining,access,refresh}) {
   );
 }
 createRoot(document.querySelector("#root")).render(<TrialGate>{props=><App {...props}/>}</TrialGate>);
+
