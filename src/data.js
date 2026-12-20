@@ -74,6 +74,9 @@ export const sources = [
       "Nature Geoscience · River capture and uplift",
       "https://www.nature.com/articles/s41561-024-01535-w",
     ],
+    ["UNEP-WCMC · Rwenzori fault-block geology and Margherita summit", "https://world-heritage-datasheets.unep-wcmc.org/datasheet/output/site/rwenzori-mountains-national-park/"],
+    ["UNESCO · Rwenzori Mountains", "https://whc.unesco.org/en/list/684/"],
+    ["Smithsonian Global Volcanism Program · Ojos del Salado", "https://volcano.si.edu/volcano.cfm?lang=en&vn=355130"],
   ],
   [
     [

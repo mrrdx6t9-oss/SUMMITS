@@ -19,7 +19,9 @@
     "terms": "https://creativecommons.org/licenses/by-sa/4.0",
     "url": "https://commons.wikimedia.org/wiki/File:Gurudongmar.Lake.jpg",
     "width": 1600,
-    "height": 1067
+    "height": 1067,
+    "fullWidth": 3840,
+    "fullHeight": 2560
   },
   {
     "id": "monal",
@@ -52,6 +54,8 @@
     "terms": "https://creativecommons.org/licenses/by-sa/4.0",
     "url": "https://commons.wikimedia.org/wiki/File:Yumthung_valley%2C_Sikkim.jpg",
     "width": 1600,
-    "height": 1067
+    "height": 1067,
+    "fullWidth": 3840,
+    "fullHeight": 2560
   }
 ]

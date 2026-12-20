@@ -1,0 +1,84 @@
+[
+  {
+    "id": "everest",
+    "width": 3840,
+    "height": 2560,
+    "author": "Vyacheslav Argenberg",
+    "license": "CC BY 4.0",
+    "terms": "https://creativecommons.org/licenses/by/4.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Mount_Everest%2C_Himalayas.jpg"
+  },
+  {
+    "id": "ojos",
+    "width": 3840,
+    "height": 1263,
+    "author": "Calvmoes",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Ojos_del_Salado_02-2020.jpg",
+    "crop": true
+  },
+  {
+    "id": "stanley",
+    "width": 3840,
+    "height": 2560,
+    "author": "Byekwaso Blasio",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Mount_Stanley_Glacier.jpg"
+  },
+  {
+    "id": "andes",
+    "width": 3840,
+    "height": 1798,
+    "author": "nearsjasmine",
+    "license": "CC BY-SA 2.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/2.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Andean_cloudforest_-_Mindo.jpg"
+  },
+  {
+    "id": "himalaya",
+    "width": 3840,
+    "height": 2571,
+    "author": "Alosh Bennett",
+    "license": "CC BY 2.0",
+    "terms": "https://creativecommons.org/licenses/by/2.0",
+    "url": "https://commons.wikimedia.org/wiki/File:%28A%29_Valley_of_flowers%2C_Garhwal_Uttarakhand_India.jpg"
+  },
+  {
+    "id": "afromontane",
+    "width": 3840,
+    "height": 2880,
+    "author": "Rafał Kozubek",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Bog_in_Mulyambuli_valley_Rwenzori.jpg"
+  },
+  {
+    "id": "alps",
+    "width": 3840,
+    "height": 2160,
+    "author": "Peter Sabol",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Alpine_meadows.jpg"
+  },
+  {
+    "id": "rockies",
+    "width": 3840,
+    "height": 2571,
+    "author": "atbaker",
+    "license": "CC BY 2.0",
+    "terms": "https://creativecommons.org/licenses/by/2.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Tundra_in_Rocky_Mountain_National_Park.jpg"
+  },
+  {
+    "id": "southern-alps",
+    "width": 3840,
+    "height": 2160,
+    "author": "Bonito Coquito",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Hooker_Valley_Track%2C_Mount_Cook%2C_New_Zealand.jpg"
+  }
+]
