@@ -109,3 +109,15 @@ for(let i=0;i<10;i++)assert.ok(!(await cap({...capArgs,action:"research"})).erro
 assert.equal((await cap({...capArgs,action:"research"})).status,429);
 assert.ok(!(await cap({...capArgs,action:"chat"})).error);
 console.log("Firecrawl research on/off, source filtering, citation resolution, research quota and sanitized error tests passed.");
+
+let searches=0,generation=0;
+const retry=await askModel({GEMINI_API_KEY:"test-secret"},args,async (url)=>{
+ if(url.includes("firecrawl.dev")){searches++;return new Response(JSON.stringify(fc));}
+ generation++;
+ return generation===1?new Response("temporary",{status:503}):new Response(JSON.stringify(responseText("Plate collision builds mountains. [S1]")));
+});
+assert.ok(retry.researched);assert.equal(searches,1);assert.equal(generation,2);
+generation=0;
+await assert.rejects(()=>askModel({GEMINI_API_KEY:"test-secret"},{...args,research:false},async()=>{generation++;return new Response("quota",{status:429})}),e=>e.status===429);
+assert.equal(generation,1);
+console.log("One bounded Gemini retry on transient failures, no second search and no quota retry verified.");

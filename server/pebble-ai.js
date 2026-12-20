@@ -140,10 +140,18 @@ export async function askModel(env, {action, question, history, chapter, researc
     ...(isQuiz ? {response_format:{type:"text",mime_type:"application/json",schema:quizSchema}} : {}),
 
   };
-  const response = await fetcher("https://generativelanguage.googleapis.com/v1beta/interactions", {
+  // Retry one transient HTTP server failure only, reusing the same Firecrawl
+  // excerpts. Never retry quota, auth or bad-request responses.
+  const requestModel=()=>fetcher("https://generativelanguage.googleapis.com/v1beta/interactions", {
     method:"POST",headers:{"x-goog-api-key":env.GEMINI_API_KEY,"Content-Type":"application/json","Api-Revision":"2026-05-20"},
-    body:JSON.stringify(body),signal:AbortSignal.timeout(useResearch?33000:50000),
+    body:JSON.stringify(body),signal:AbortSignal.timeout(useResearch?15000:24000),
   });
+  let response=await requestModel();
+  if([500,502,503,504].includes(response.status)){
+    await response.body?.cancel().catch(()=>{});
+    await new Promise(resolve=>setTimeout(resolve,350));
+    response=await requestModel();
+  }
   if (!response.ok) {
     // Do not expose provider bodies, secrets, account details or prompts.
     const status = response.status;
