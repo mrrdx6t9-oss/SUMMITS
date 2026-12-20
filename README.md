@@ -66,3 +66,18 @@ Additional photography under the [Unsplash License](https://unsplash.com/license
 - [Trees](https://unsplash.com/photos/sunlight-filtering-through-a-dense-pine-forest-canopy-o36Q51fY8HM)
 - [Everest](https://unsplash.com/photos/mt-everest-izOae89oonk)
 - [Bat](https://unsplash.com/photos/a-bat-hangs-from-a-rock-wall-in-darkness-28gIbWVnNSw)
+
+## Peak photographs
+
+Each card loads a scaled WebP copy from Wikimedia Commons. The display crops to fit the card. Each photograph retains its listed license.
+
+- [Everest](https://commons.wikimedia.org/wiki/File:Mt._Everest_from_Gokyo_Ri_November_5%2C_2012.jpg) by Rdevany / Wikimedia Commons / [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
+- [Kangchenjunga](https://commons.wikimedia.org/wiki/File:Kangchenjunga_PangPema.JPG) by Tomabarker / Wikimedia Commons / [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
+- [Fuji](https://commons.wikimedia.org/wiki/File:View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg) by Suicasmo / Wikimedia Commons / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- [Denali](https://commons.wikimedia.org/wiki/File:Wonder_Lake_and_Denali.jpg) by Denali National Park and Preserve / Wikimedia Commons / [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+- [Kilimanjaro](https://commons.wikimedia.org/wiki/File:Kilimanjaro_from_Amboseli.jpg) by © Sergey Pesterev / Wikimedia Commons / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- [K2](https://commons.wikimedia.org/wiki/File:Chogori.jpg) by Zacharie Grossen / Wikimedia Commons / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- [Mont Blanc](https://commons.wikimedia.org/wiki/File:Mont_Blanc_Aiguille.jpg) by Hseugut / Wikimedia Commons / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- [Aconcagua](https://commons.wikimedia.org/wiki/File:Aconcagua2016.jpg) by Bjørn Christian Tørrissen / Wikimedia Commons / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- [Ben Nevis](https://commons.wikimedia.org/wiki/File:BenNevis2005.jpg) by Thincat / Wikimedia Commons / Public domain
+- [Kosciuszko](https://commons.wikimedia.org/wiki/File:Mount_Kosciuszko_with_snow.jpg) by Martinjohnbudden / Wikimedia Commons / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)

@@ -62,6 +62,15 @@ for (const id of [
   assert.equal(image.toString("ascii", 8, 12), "WEBP");
   assert.equal(image.readUInt32LE(4) + 8, image.length);
 }
+const photos = JSON.parse(readFileSync("src/peakPhotos.json", "utf8"));
+for (const peak of peaks) {
+  const photo = photos[peak.name];
+  assert.equal(photo.src, "./peaks/" + peak.i + ".webp");
+  assert.equal(new URL(photo.url).hostname, "commons.wikimedia.org");
+  const image = readFileSync("public/" + photo.src);
+  assert.equal(image.toString("ascii", 8, 12), "WEBP");
+  assert.equal(image.readUInt32LE(4) + 8, image.length);
+}
 console.log(
-  "Verified 10 heights, matching source labels, 2 sets of coordinates, 10 ridge profiles and 42 local WebPs.",
+  "Verified 10 heights, matching source labels, 2 sets of coordinates, 10 ridge profiles and 52 local WebPs.",
 );

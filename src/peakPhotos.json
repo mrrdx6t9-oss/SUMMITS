@@ -1,0 +1,72 @@
+{
+  "Everest": {
+    "src": "./peaks/0.webp",
+    "author": "Rdevany",
+    "url": "https://commons.wikimedia.org/wiki/File:Mt._Everest_from_Gokyo_Ri_November_5%2C_2012.jpg",
+    "license": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "Kangchenjunga": {
+    "src": "./peaks/2.webp",
+    "author": "Tomabarker",
+    "url": "https://commons.wikimedia.org/wiki/File:Kangchenjunga_PangPema.JPG",
+    "license": "CC BY 3.0",
+    "terms": "https://creativecommons.org/licenses/by/3.0/"
+  },
+  "Fuji": {
+    "src": "./peaks/7.webp",
+    "author": "Suicasmo",
+    "url": "https://commons.wikimedia.org/wiki/File:View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Denali": {
+    "src": "./peaks/4.webp",
+    "author": "Denali National Park and Preserve",
+    "url": "https://commons.wikimedia.org/wiki/File:Wonder_Lake_and_Denali.jpg",
+    "license": "CC BY 2.0",
+    "terms": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "Kilimanjaro": {
+    "src": "./peaks/5.webp",
+    "author": "© Sergey Pesterev",
+    "url": "https://commons.wikimedia.org/wiki/File:Kilimanjaro_from_Amboseli.jpg",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "K2": {
+    "src": "./peaks/1.webp",
+    "author": "Zacharie Grossen",
+    "url": "https://commons.wikimedia.org/wiki/File:Chogori.jpg",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Mont Blanc": {
+    "src": "./peaks/6.webp",
+    "author": "Hseugut",
+    "url": "https://commons.wikimedia.org/wiki/File:Mont_Blanc_Aiguille.jpg",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Aconcagua": {
+    "src": "./peaks/3.webp",
+    "author": "Bjørn Christian Tørrissen",
+    "url": "https://commons.wikimedia.org/wiki/File:Aconcagua2016.jpg",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Ben Nevis": {
+    "src": "./peaks/9.webp",
+    "author": "Thincat",
+    "url": "https://commons.wikimedia.org/wiki/File:BenNevis2005.jpg",
+    "license": "Public domain",
+    "terms": ""
+  },
+  "Kosciuszko": {
+    "src": "./peaks/8.webp",
+    "author": "Martinjohnbudden",
+    "url": "https://commons.wikimedia.org/wiki/File:Mount_Kosciuszko_with_snow.jpg",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  }
+}

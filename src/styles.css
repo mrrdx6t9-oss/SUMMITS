@@ -562,20 +562,31 @@ dialog::backdrop {
   z-index: 2;
 }
 .profile {
-  height: clamp(120px, 26vh, 250px);
-  background: linear-gradient(#365486, #f9c49c);
-  overflow: hidden;
-  position: relative;
+  margin: 0;
 }
 .profile img {
-  width: 160%;
-  margin: 11% -30% 0;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.76;
+  object-fit: cover;
+  object-position: center 28%;
 }
-.profile:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(transparent 46%, #0b1629);
+.profile figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: space-between;
+  padding: 12px 8% 2px;
+  font: 11px/1.5 var(--mono);
+  color: #bbcee3;
+}
+.profile a:hover,
+.profile a:focus-visible {
+  color: white;
+  text-decoration: underline;
+}
+.profile span {
+  white-space: nowrap;
 }
 .inset {
   padding: 14px 8% 30px;
@@ -1290,4 +1301,9 @@ sup {
   .tip {
     font-size: 9px;
   }
+}
+
+/* K2 reaches the upper edge of the original frame. */
+.profile img[alt="K2"] {
+  object-position: center top;
 }

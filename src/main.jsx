@@ -1,3 +1,4 @@
+import peakPhotos from "./peakPhotos.json";
 import React, { useState, useEffect, useRef, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource/cormorant-garamond/latin-400.css";
@@ -169,7 +170,11 @@ function Detail({ selected, set }) {
       document.documentElement.classList.remove("locked");
     };
   }, []);
-  let p = peaks[selected];
+  const p = peaks[selected],
+    photo = peakPhotos[p.name];
+  useLayoutEffect(() => {
+    dialog.current.scrollTop = 0;
+  }, [selected]);
   return (
     <dialog
       ref={dialog}
@@ -188,9 +193,24 @@ function Detail({ selected, set }) {
         >
           ×
         </button>
-        <div className="profile">
-          <img src={"./art/" + selected + ".webp"} alt="" />
-        </div>
+        <figure className="profile">
+          <img key={p.name} src={photo.src} alt={p.name} />
+          <figcaption>
+            <a href={photo.url} target="_blank" rel="noreferrer">
+              {photo.author} / Wikimedia Commons ↗
+            </a>
+            <span>
+              {photo.terms ? (
+                <a href={photo.terms} target="_blank" rel="noreferrer">
+                  {photo.license}
+                </a>
+              ) : (
+                photo.license
+              )}{" "}
+              · WebP
+            </span>
+          </figcaption>
+        </figure>
         <div className="inset">
           <small>
             PEAK {two(p.ref)} / 10 &nbsp; · &nbsp; {p.place}
