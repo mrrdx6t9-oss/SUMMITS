@@ -71,6 +71,25 @@ for (const peak of peaks) {
   assert.equal(image.toString("ascii", 8, 12), "WEBP");
   assert.equal(image.readUInt32LE(4) + 8, image.length);
 }
-console.log(
-  "Verified 10 heights, matching source labels, 2 sets of coordinates, 10 ridge profiles and 52 local WebPs.",
-);
+const fields = JSON.parse(readFileSync("src/fieldPhotos.json", "utf8"));
+assert.equal(fields.filter(p => p.group === "landscape").length, 2);
+assert.equal(fields.filter(p => p.group === "wildlife").length, 3);
+for (const photo of fields) {
+  assert.ok(photo.author && photo.caption && photo.license && photo.width >= 900);
+  assert.equal(new URL(photo.url).hostname, "commons.wikimedia.org");
+  assert.equal(new URL(photo.terms).hostname, "creativecommons.org");
+  for (const suffix of ["", "-sm"]) verifyWebp("public/field-notes/" + photo.id + suffix + ".webp");
+}
+function verifyWebp(path) {
+  const image = readFileSync(path);
+  assert.equal(image.toString("ascii", 8, 12), "WEBP");
+  assert.equal(image.readUInt32LE(4) + 8, image.length);
+}
+for (const name of ["spring", "summer", "autumn", "winter", "trees", "tahr", "leopard", "goose", "glacier", "everest", "bat"]) {
+  verifyWebp("public/art/" + name + "-mobile.webp");
+}
+for (const photo of Object.values(photos)) {
+  assert.ok(photo.author && photo.license);
+  if (photo.terms) assert.equal(new URL(photo.terms).hostname, "creativecommons.org");
+}
+console.log("Verified 10 heights, 10 ridge profiles, 73 WebPs, photo metadata and responsive variants.");

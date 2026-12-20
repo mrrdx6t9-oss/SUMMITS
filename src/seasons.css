@@ -300,7 +300,10 @@
 }
 .portrait {
   height: auto;
+  aspect-ratio: 1;
+  border-color: #fff;
   object-position: center 40%;
+  align-self: center;
 }
 .roost {
   position: absolute;
@@ -449,4 +452,65 @@ summary {
 }
 .plate {
   width: 100%;
+}
+
+
+/* Field photography uses the existing chapter typography and palette. */
+.field-gallery {
+  padding-top: clamp(32px, 5vw, 80px);
+}
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 26px);
+  margin-top: 2rem;
+}
+.field-grid.wildlife {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.field-grid.wildlife .field-card:first-child {
+  grid-row: span 2;
+}
+.field-card {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.field-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/10;
+  height: auto;
+  object-fit: cover;
+}
+.field-grid.wildlife .field-card:first-child img {
+  aspect-ratio: 4/5;
+  flex: 1;
+  min-height: 0;
+}
+.field-card figcaption {
+  font: 12px/1.6 var(--mono);
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+.field-card figcaption a {
+  display: inline-block;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.field-card figcaption small {
+  display: block;
+  font-size: 11px;
+  opacity: .85;
+}
+.person .portrait {
+  border: 3px solid #fff;
+  border-radius: 50%;
+}
+.person .channel:hover { color: var(--accent); }
+@media (max-width: 680px) {
+  .field-grid, .field-grid.wildlife { grid-template-columns: minmax(0, 1fr); }
+  .field-grid.wildlife .field-card:first-child { grid-row: auto; }
+  .field-grid.wildlife .field-card:first-child img { aspect-ratio: 4/3; flex: none; }
 }

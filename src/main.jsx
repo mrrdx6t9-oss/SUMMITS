@@ -194,7 +194,7 @@ function Detail({ selected, set }) {
           ×
         </button>
         <figure className="profile">
-          <img key={p.name} src={photo.src} alt={p.name} />
+          <img key={p.name} src={photo.src} alt={p.name} decoding="async" />
           <figcaption>
             <a href={photo.url} target="_blank" rel="noreferrer">
               {photo.author} / Wikimedia Commons ↗
@@ -207,7 +207,7 @@ function Detail({ selected, set }) {
               ) : (
                 photo.license
               )}{" "}
-              · WebP
+              · Resized WebP; display cropped
             </span>
           </figcaption>
         </figure>

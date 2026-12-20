@@ -69,6 +69,7 @@ main:focus {
   left: 1rem;
   z-index: 105;
   background: #000;
+  color: #fff;
   padding: 12px;
 }
 .skip:focus {
@@ -842,15 +843,15 @@ sup {
 }
 .portrait {
   width: 100%;
-  aspect-ratio: 0.8;
+  aspect-ratio: 1;
   background:
     radial-gradient(ellipse at 25% 12%, #39648d88, transparent 60%),
     radial-gradient(ellipse at bottom, #8b5cf6aa, transparent 60%), #151531;
   display: grid;
   place-items: center;
   font-size: 13vw;
-  border-radius: 50% 50% 4px 4px;
-  border: 1px solid #ffffff2e;
+  border-radius: 50%;
+  border: 3px solid #fff;
 }
 .channel {
   padding: 20px 0;
