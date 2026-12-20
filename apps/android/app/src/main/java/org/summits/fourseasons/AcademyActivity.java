@@ -46,6 +46,10 @@ public class AcademyActivity extends Activity {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request){
                 Uri u=request.getUrl();
                 if("https".equals(u.getScheme())&&HOST.equals(u.getHost())&&u.getPath()!=null&&u.getPath().startsWith("/assets/academy/")){
+                    if(u.getPath().matches("/assets/academy/media/films/[a-z]+\\.mp4")) {
+                        WebResourceResponse media=serveFilm(u,request);
+                        if(media!=null)return media;
+                    }
                     WebResourceResponse response=loader.shouldInterceptRequest(u);if(response!=null)return response;
                 }
                 return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
@@ -60,6 +64,23 @@ public class AcademyActivity extends Activity {
         // WebChromeClient is needed for local prompt/confirmation dialogs.
         web.setWebChromeClient(new android.webkit.WebChromeClient());
         web.loadUrl(HOME);
+    }
+    private WebResourceResponse serveFilm(Uri u,WebResourceRequest request){
+        try{
+            String path=u.getPath().substring("/assets/".length());
+            android.content.res.AssetFileDescriptor afd=getAssets().openFd(path);
+            long size=afd.getLength(),start=0,end=size-1;
+            String range=null;for(java.util.Map.Entry<String,String> e:request.getRequestHeaders().entrySet())if(e.getKey().equalsIgnoreCase("Range"))range=e.getValue();
+            boolean partial=range!=null&&range.matches("bytes=[0-9]+-[0-9]*");
+            if(partial){String[] parts=range.substring(6).split("-",-1);start=Long.parseLong(parts[0]);if(!parts[1].isEmpty())end=Math.min(end,Long.parseLong(parts[1]));}
+            if(start>=size||end<start){afd.close();return new WebResourceResponse("video/mp4",null,416,"Range Not Satisfiable",java.util.Collections.singletonMap("Content-Range","bytes */"+size),new ByteArrayInputStream(new byte[0]));}
+            java.io.InputStream file=afd.createInputStream();
+            long remaining=start;while(remaining>0){long skipped=file.skip(remaining);if(skipped<=0){file.close();return null;}remaining-=skipped;}
+            final long length=end-start+1;
+            java.io.InputStream bounded=new java.io.FilterInputStream(file){long left=length;@Override public int read()throws java.io.IOException{if(left<=0)return -1;int b=super.read();if(b>=0)left--;return b;}@Override public int read(byte[] b,int off,int len)throws java.io.IOException{if(left<=0)return -1;int n=super.read(b,off,(int)Math.min(left,len));if(n>0)left-=n;return n;}};
+            java.util.Map<String,String> headers=new java.util.HashMap<>();headers.put("Accept-Ranges","bytes");headers.put("Content-Length",String.valueOf(length));if(partial)headers.put("Content-Range","bytes "+start+"-"+end+"/"+size);
+            return new WebResourceResponse("video/mp4",null,partial?206:200,partial?"Partial Content":"OK",headers,bounded);
+        }catch(Exception e){return null;}
     }
     private void openExternal(Uri u){try{new CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(this,u);}catch(ActivityNotFoundException ex){try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(ActivityNotFoundException e){Toast.makeText(this,"No browser installed.",Toast.LENGTH_LONG).show();}}}
     public class ExportBridge {

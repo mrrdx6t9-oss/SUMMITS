@@ -9,6 +9,7 @@ android {
         versionCode 2
         versionName '0.2.0-preview'
     }
+    androidResources { noCompress += ["mp4"] }
     sourceSets { main.assets.srcDir "$buildDir/generated/offline-assets" }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

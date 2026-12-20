@@ -13,4 +13,5 @@ for(const p of atlas)if(!fs.existsSync("public/"+p.path))throw new Error("Missin
 const dir="dist/academy-preview";fs.mkdirSync(dir,{recursive:true});fs.cpSync("apps/offline/fonts",dir+"/fonts",{recursive:true});
 for(const p of ["index.html","style.css","content.js","academy.js"]){let data=fs.readFileSync("apps/offline/"+p,"utf8");if(p==="style.css")data=data.replaceAll("media/fonts/","fonts/");else if(p!=="content.js")data=data.replaceAll("media/","/");fs.writeFileSync(dir+"/"+p,data)}
 fs.writeFileSync(dir+"/atlas.js","const ATLAS="+JSON.stringify(atlas)+";\n");
+fs.writeFileSync(dir+"/films.js","const FILMS="+fs.readFileSync("apps/offline/films.json","utf8")+";\n");
 console.log("Built Offline Academy web QA preview with "+atlas.length+" credited plates.");

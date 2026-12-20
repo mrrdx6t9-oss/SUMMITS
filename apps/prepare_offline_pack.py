@@ -1,7 +1,7 @@
 """Package locally available and optional original-resolution, credited photographs.
 No generated filler or padding; missing originals fall back to shipped optimized photos.
 """
-import argparse, concurrent.futures, json, pathlib, shutil, urllib.parse, urllib.request, zipfile
+import argparse, concurrent.futures, json, pathlib, shutil, subprocess, urllib.parse, urllib.request, zipfile
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 p=argparse.ArgumentParser()
 p.add_argument("--platform",choices=["android","windows"],required=True)
@@ -38,8 +38,9 @@ for id,cap in captions.items():
 copy("app-icons/icon-192.png")
 # Verify every referenced source asset exists; optionally include authentic original JPEGs for zooming.
 # Bound the entire asset pack, and fetch only previously attributed Commons files.
-limit=89_000_000 if args.platform=="android" else 144_000_000
+limit=92_000_000 if args.platform=="android" else 84_000_000
 per_image=12_000_000 if args.platform=="android" else 24_000_000
+films=json.loads((ROOT/"apps/offline/films.json").read_text())
 def fetch(m):
     try:
         u=urllib.parse.urlparse(m["url"])
@@ -66,9 +67,52 @@ if args.originals:
         for m,b in zip(eligible,pool.map(fetch,eligible)):
             if b is None or size+len(b)>limit:continue
             rel="originals/"+m["id"]+".jpg";(out/"media"/rel).write_bytes(b);m["original"]=rel;size+=len(b)
+# Fetch only explicitly attributed public-domain visualizations, cap the real download.
+if args.originals:
+    size=sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
+    (out/"media/films").mkdir(exist_ok=True)
+    for film in films:
+        remaining=limit-size
+        cap=90_000_000
+        if remaining<1_000_000:continue
+        tmp=out/"media/films"/(film["id"]+".download")
+        final=out/"media/films"/(film["id"]+".mp4")
+        try:
+            req=urllib.request.Request(film["url"],headers={"User-Agent":"SUMMITS educational offline academy"})
+            with urllib.request.urlopen(req,timeout=25) as response:
+                if int(response.headers.get("Content-Length","0"))>cap:continue
+                loaded=0
+                with tmp.open("wb") as stream:
+                    while True:
+                        chunk=response.read(1_048_576)
+                        if not chunk:break
+                        loaded+=len(chunk)
+                        if loaded>cap:raise ValueError("size budget")
+                        stream.write(chunk)
+            with tmp.open("rb") as header:
+                if b"ftyp" not in header.read(32):raise ValueError("not MP4")
+            if film["silent"]:
+                ffmpeg=shutil.which("ffmpeg")
+                if not ffmpeg:raise ValueError("ffmpeg unavailable for silent NASA export")
+                # A high-quality 1080p offline teaching copy preserves detail without exceeding app limits.
+                subprocess.run([ffmpeg,"-hide_banner","-loglevel","error","-y","-i",str(tmp),"-map","0:v:0","-an","-vf","scale=-2:1080","-c:v","libx264","-crf","20","-preset","fast","-movflags","+faststart",str(final)],check=True,timeout=180)
+            else:
+                if tmp.stat().st_size>remaining and shutil.which("ffmpeg"):
+                    subprocess.run([shutil.which("ffmpeg"),"-hide_banner","-loglevel","error","-y","-i",str(tmp),"-vf","scale=-2:720","-c:v","libx264","-crf","23","-preset","fast","-c:a","aac","-movflags","+faststart",str(final)],check=True,timeout=180)
+                else:tmp.replace(final)
+            if final.stat().st_size>remaining:raise ValueError("size budget")
+            film["path"]="films/"+final.name;size+=final.stat().st_size
+            print("Included field film:",film["id"],final.stat().st_size,"bytes")
+        except Exception as e:
+            print("Film unavailable:",film["id"],type(e).__name__)
+            if final.exists():final.unlink()
+        finally:
+            if tmp.exists():tmp.unlink()
+(out/"films.js").write_text("const FILMS="+json.dumps(films,ensure_ascii=False,separators=(",",":"))+";\n",encoding="utf-8")
 (out/"atlas.js").write_text("const ATLAS="+json.dumps(atlas,ensure_ascii=False,separators=(",",":"))+";\n",encoding="utf-8")
 (out/"credits.json").write_text(json.dumps(atlas,indent=2,ensure_ascii=False),encoding="utf-8")
 print("Offline atlas:",len(atlas),"credited plates,",sum("original" in m for m in atlas),"original-resolution additions")
+print("Offline films:",sum("path" in f for f in films),"/",len(films))
 print("Pack bytes:",sum(f.stat().st_size for f in out.rglob("*") if f.is_file()))
 if args.platform=="windows":
     target=ROOT/"apps/windows/offline-pack.zip"
