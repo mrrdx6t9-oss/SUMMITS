@@ -1,0 +1,57 @@
+[
+  {
+    "id": "red-panda",
+    "caption": "Red panda resting in a Sikkim forest",
+    "group": "wildlife",
+    "author": "Tej Patel",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "url": "https://commons.wikimedia.org/wiki/File:A_Red_Panda.jpg",
+    "width": 1600,
+    "height": 1200
+  },
+  {
+    "id": "gurudongmar",
+    "caption": "Gurudongmar Lake, North Sikkim",
+    "group": "landscape",
+    "author": "StoriesofKabeera",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Gurudongmar.Lake.jpg",
+    "width": 1600,
+    "height": 1067
+  },
+  {
+    "id": "monal",
+    "caption": "Himalayan monal in flight, Pangolakha Wildlife Sanctuary",
+    "group": "wildlife",
+    "author": "ARIJITSEN",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "url": "https://commons.wikimedia.org/wiki/File:HIMALAYAN_MONAL.jpg",
+    "width": 900,
+    "height": 506
+  },
+  {
+    "id": "rhododendron",
+    "caption": "Rhododendrons in Yumthang Valley, North Sikkim",
+    "group": "wildlife",
+    "author": "Schwiki",
+    "license": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Rhododendron_Sikkim.jpg",
+    "width": 1600,
+    "height": 1157
+  },
+  {
+    "id": "yumthang",
+    "caption": "Misty morning in Yumthang Valley, Sikkim",
+    "group": "landscape",
+    "author": "Ujwala Bhat",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Yumthung_valley%2C_Sikkim.jpg",
+    "width": 1600,
+    "height": 1067
+  }
+]

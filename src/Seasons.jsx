@@ -1,4 +1,5 @@
 import React from "react";
+import fieldPhotos from "./fieldPhotos.json";
 export const seasons = ["spring", "summer", "autumn", "winter"];
 const captions = {
   trees: "Sunlight on the forest floor",
@@ -13,11 +14,15 @@ const captions = {
   autumn: "Autumn colour across the forest canopy",
   winter: "Snow on the summit ridge",
 };
+const fullWidths = { spring: 1300, summer: 1300, autumn: 1300, winter: 1300, trees: 1000, tahr: 1000, leopard: 1000, goose: 1000, glacier: 1000, everest: 1300, bat: 1000 };
+const photoSet = (name) => `./art/${name}-mobile.webp 640w, ./art/${name}.webp ${fullWidths[name]}w`;
 export function Plate({ name, no }) {
   return (
     <figure className={"plate " + name}>
       <img
         src={"./art/" + name + ".webp"}
+        srcSet={photoSet(name)}
+        sizes="(max-width: 680px) 90vw, 55vw"
         alt={captions[name]}
         loading="lazy"
         decoding="async"
@@ -32,7 +37,7 @@ export function Plate({ name, no }) {
 export function SeasonDial({ season, choose, playing, play }) {
   return (
     <div className="dial">
-      <button aria-label="Next season" onClick={() => choose((season + 1) % 4)}>
+      <button aria-label={seasons[season] + " – next season"} onClick={() => choose((season + 1) % 4)}>
         <span key={season} className={playing ? "running" : ""} />
         {seasons[season]} ↗
       </button>
@@ -55,13 +60,15 @@ export function Year(props) {
           onClick={() => props.choose(i)}
         >
           <img
-            alt={captions[name]}
+            alt=""
             src={"./art/" + name + ".webp"}
+            srcSet={photoSet(name)}
+            sizes="(max-width: 680px) 50vw, 45vw"
             loading="lazy"
             decoding="async"
           />
           <span>
-            <small>0{i + 1}</small>
+            <small aria-hidden="true">0{i + 1}</small>
             {name}
           </span>
         </button>
@@ -108,5 +115,36 @@ export function PhotoCredits({ page }) {
       ))}
       <a href="https://unsplash.com/license">Unsplash License ↗</a>
     </details>
+  );
+}
+
+
+export function FieldGallery({ group }) {
+  const wildlife = group === "wildlife";
+  return (
+    <section className="section field-gallery" aria-label={wildlife ? "Sikkim biodiversity photographs" : "Sikkim landscape photographs"}>
+      <small>{wildlife ? "Field notes / Flora and fauna" : "Field notes / Eastern Himalaya"}</small>
+      <h2>{wildlife ? "Life in " : "A glimpse of "}<em>Sikkim.</em></h2>
+      <div className={"field-grid " + group}>
+        {fieldPhotos.filter(photo => photo.group === group).map(photo => (
+          <figure className="field-card" key={photo.id}>
+            <img
+              src={`./field-notes/${photo.id}.webp`}
+              srcSet={`./field-notes/${photo.id}-sm.webp 640w, ./field-notes/${photo.id}.webp ${photo.width}w`}
+              sizes="(max-width: 680px) 90vw, 45vw"
+              alt={photo.caption}
+              width={photo.width}
+              height={photo.height}
+              loading="lazy"
+              decoding="async"
+            />
+            <figcaption>
+              {photo.caption}
+              <small><a href={photo.url} target="_blank" rel="noreferrer">{photo.author} / Wikimedia Commons</a> · <a href={photo.terms} target="_blank" rel="noreferrer">{photo.license}</a> · Resized, WebP; display cropped</small>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
   );
 }

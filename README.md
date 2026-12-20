@@ -30,7 +30,7 @@ Open the local URL printed by Vite. For a production check, run `npm run build` 
 - **#home** — Tap any summit marker, click a visible slope or use the sortable peak index. Press Escape to dismiss a profile. Click the Everest text to trigger the wind and snowstorm.
 - **#formation** — Scroll through the rising cross section, select any of four geological mechanisms, then follow the India–Eurasia timeline.
 - **#biodiversity** — Cross four altitude zones. Continue with the mouse wheel, touch or keyboard through the four cave stages.
-- **#about** — Replace the channel placeholders in `src/Story.jsx` when verified channel URLs are ready.
+- **#about** — Creator profile, GitHub link and a Sikkim landscape gallery.
 
 The hash routes also work on static hosting under a subdirectory. The audio switch starts off. Wind is synthesised in the browser. The Everest sound is a separate one-shot effect. Reduced motion removes smooth scrolling, particle animation, the loading counter, parallax and the pinned cave sequence. The same cave notes remain in reading order.
 
@@ -81,3 +81,14 @@ Each card loads a scaled WebP copy from Wikimedia Commons. The display crops to 
 - [Aconcagua](https://commons.wikimedia.org/wiki/File:Aconcagua2016.jpg) by Bjørn Christian Tørrissen / Wikimedia Commons / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - [Ben Nevis](https://commons.wikimedia.org/wiki/File:BenNevis2005.jpg) by Thincat / Wikimedia Commons / Public domain
 - [Kosciuszko](https://commons.wikimedia.org/wiki/File:Mount_Kosciuszko_with_snow.jpg) by Martinjohnbudden / Wikimedia Commons / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+
+
+## Sikkim field photography
+
+The About and Biodiversity chapters contain locally served WebP copies (full and 640px variants) of five Wikimedia Commons photographs. Every card links its creator, source and license; originals were resized and converted to WebP, and the layout crops them for display. The copies retain the source license.
+
+- [Red panda resting in a Sikkim forest](https://commons.wikimedia.org/wiki/File:A_Red_Panda.jpg) — Tej Patel / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
+- [Gurudongmar Lake, North Sikkim](https://commons.wikimedia.org/wiki/File:Gurudongmar.Lake.jpg) — StoriesofKabeera / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
+- [Himalayan monal in flight, Pangolakha Wildlife Sanctuary](https://commons.wikimedia.org/wiki/File:HIMALAYAN_MONAL.jpg) — ARIJITSEN / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
+- [Rhododendrons in Yumthang Valley, North Sikkim](https://commons.wikimedia.org/wiki/File:Rhododendron_Sikkim.jpg) — Schwiki / [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0)
+- [Misty morning in Yumthang Valley, Sikkim](https://commons.wikimedia.org/wiki/File:Yumthung_valley%2C_Sikkim.jpg) — Ujwala Bhat / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)

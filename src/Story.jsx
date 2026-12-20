@@ -1,4 +1,4 @@
-import { SeasonDial, Plate } from "./Seasons";
+import { SeasonDial, Plate, FieldGallery } from "./Seasons";
 import React, { useState, useRef, useLayoutEffect } from "react";
 import { animateStory } from "./motion";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -17,7 +17,7 @@ function Landscape({ name }) {
       srcSet={"./art/" + name + "-sm.webp 960w, ./art/" + name + ".webp 2560w"}
       sizes="100vw"
       alt=""
-      loading="lazy"
+      loading={name === "cave" ? "lazy" : "eager"}
       decoding="async"
     />
   );
@@ -333,16 +333,21 @@ function Biodiversity({ reduced }) {
           </div>
         ))}
       </section>
+      <FieldGallery group="wildlife" />
       <Cave reduced={reduced} />
     </>
   );
 }
 function About() {
   return (
-    <section className="section person">
+    <>
+      <section className="section person">
       <img
         className="portrait"
         loading="lazy"
+        decoding="async"
+        width="1175"
+        height="1280"
         src="./art/ritam.webp"
         alt="Ritam Bag outdoors among evergreen trees"
       />
@@ -360,19 +365,17 @@ function About() {
           For SUMMITS, I wanted a landscape you could play with. Each peak opens
           a field note. A scroll takes you from sunlight to the floor of a cave.
         </p>
-        <p>I also run two YouTube channels.</p>
-        {["My Bingo Book", "Soul Creator"].map((name) => (
-          <div className="channel" key={name}>
-            {name}
-            <small>Link coming soon</small>
-          </div>
-        ))}
+        <a className="channel" href="https://github.com/mrrdx6t9-oss" target="_blank" rel="noreferrer">
+          GitHub <small>mrrdx6t9-oss ↗</small>
+        </a>
         <p className="note">
           Profile supplied by Ritam. The links below cover the department and
           the Himalayan setting.
         </p>
       </div>
-    </section>
+      </section>
+      <FieldGallery group="landscape" />
+    </>
   );
 }
 export function Story({ page, reduced, scrollTo, climate }) {
