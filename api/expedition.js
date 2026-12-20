@@ -38,6 +38,9 @@ export function createExpeditionHandler({env=process.env,store,trialStore,member
    const assertDay=()=>{if(!validDay||dayDate>date)throw problem("Choose an elapsed day in your expedition.")};
    const callAI=async(kind,payload)=>{usage=await access("chat");const r=await (model?model(kind,payload):expeditionModel(env,kind,payload));if(active){const m=await getMember(request,env,memberStore);if(!m?.active||m.selectedProfile!==membership.selectedProfile)throw problem("Membership or learning profile changed.",409)}else await access("status");return r};
    const action=b.action;
+   const recent=Object.values(state.assessments).filter(a=>a.result).sort((a,b)=>b.result.submittedAt-a.result.submittedAt).slice(0,5);
+   const recentScore=recent.length?recent.reduce((sum,a)=>sum+a.result.score,0)/recent.length:0;
+   const difficulty=state.settings.difficulty==="Adaptive"?(recent.length>=5&&recentScore>=90?"Advanced":recent.length>=2&&recentScore>=80?"Intermediate":"Beginner"):state.settings.difficulty;
    if(action==="settings"){
     const next=normalizeSettings(b.settings,date);if(Object.keys(state.days).length||Object.keys(state.assessments).length||Object.keys(state.notes).length){next.start=state.settings.start;next.months=state.settings.months;next.subject=state.settings.subject}
     if(next.theme!=="seasonal"&&!state.themes[next.theme])throw problem("Claim this theme before applying it.",403);state.settings=next;
@@ -46,7 +49,7 @@ export function createExpeditionHandler({env=process.env,store,trialStore,member
     for(const concept of conceptsFrom(d)){const k=digest(concept.toLowerCase());if(!state.revisions[k])state.revisions[k]={id:k,concept,learned:dayDate,due:addDays(dayDate,1),level:0,attempts:0,lastScore:null}}
    }else if(action==="lesson"){
     assertDay();const topic=text(b.topic,160);if(!topic)throw problem("Enter a topic for Pebble.");const key=dayDate+":"+digest(topic.toLowerCase());if(state.notes[key])return reply();
-    const lesson=await callAI("lesson",{subject:state.settings.subject,topic,difficulty:state.settings.difficulty,previous:conceptsFrom(state.days[dayDate]||{topic:""})});state.notes[key]={...lesson,date:dayDate,topic,id:key};
+    const lesson=await callAI("lesson",{subject:state.settings.subject,topic,difficulty,previous:conceptsFrom(state.days[dayDate]||{topic:""})});state.notes[key]={...lesson,date:dayDate,topic,id:key};
    }else if(action==="assessment"){
     assertDay();let checkpoint=null,revision=null,metrics,count,topic=text(b.topic,160)||state.days[dayDate]?.topic||state.settings.subject;
     if(b.checkpoint){checkpoint=checkpoints(state.settings).find(c=>c.id===b.checkpoint);if(!checkpoint||checkpoint.date>date||dayDate<checkpoint.date)throw problem("This checkpoint is not open yet.",403);if(checkpoint.type==="annual"&&[0,1,2,3].some(i=>!awardFor(state,"season-"+i)))throw problem("Pass every seasonal gate before the final summit.",403);count=({week:4,month:8,season:12,annual:16})[checkpoint.type];metrics=Array.from({length:count},(_,i)=>["understanding","practical","retention","problem"][i%4]);topic=state.settings.subject}
@@ -57,7 +60,7 @@ export function createExpeditionHandler({env=process.env,store,trialStore,member
     if(Object.keys(state.assessments).length>=900)throw problem("Assessment archive is full.",409);
     const prior=Object.values(state.assessments).filter(a=>a.result).flatMap(a=>a.result.items).filter(x=>x.score<70).slice(-12).map(x=>({concept:x.concept,score:x.score}));
     const learned=Object.entries(state.days).filter(([d])=>d<=dayDate).sort(([a],[b])=>a.localeCompare(b)).flatMap(([,d])=>conceptsFrom(d));const unique=[...new Set(learned)];const cumulative=checkpoint?unique.length>70?Array.from({length:70},(_,i)=>unique[Math.round(i*(unique.length-1)/69)]):unique:unique.slice(-70);
-    const questions=await callAI("questions",{subject:state.settings.subject,topic,count,metrics,difficulty:state.settings.difficulty,checkpoint:checkpoint?.name||"Daily practice",questionFormats:TYPES,weaknesses:prior,learned:cumulative});
+    const questions=await callAI("questions",{subject:state.settings.subject,topic,count,metrics,difficulty,checkpoint:checkpoint?.name||"Daily practice",questionFormats:TYPES,weaknesses:prior,learned:cumulative});
     const a={id:randomUUID(),date:dayDate,topic,checkpoint:checkpoint?.id||null,revision:revision?.id||null,questions,threshold:state.settings.threshold};state.assessments[a.id]=a;
    }else if(action==="submit"){
     const a=state.assessments[b.id];if(!a)throw problem("Assessment not found.",404);if(a.result)return reply();
@@ -71,7 +74,9 @@ export function createExpeditionHandler({env=process.env,store,trialStore,member
    }else if(action==="report"){
     assertDay();const period=b.period==="month"?"month":"week",d=ds.find(x=>dayDate>=x.start&&dayDate<=x.end);const from=period==="month"?d.start:addDays(dayDate,-6),to=period==="month"?d.end:dayDate,key=period+":"+from+":"+to;
     if(state.reports[key])return reply();const previousEnd=addDays(from,-1),previousStart=addDays(previousEnd,period==="month"?-29:-6);
-    state.reports[key]={...(await callAI("report",{subject:state.settings.subject,period,current:periodStats(state,from,to,date),prior:periodStats(state,previousStart,previousEnd,date),weak:Object.values(state.revisions).filter(r=>r.lastScore!==null&&r.lastScore<70).map(r=>r.concept).slice(0,20)})),period,from,to,id:key};
+    const rows=Object.values(state.assessments).filter(a=>a.result&&a.date>=from&&a.date<=to).flatMap(a=>a.result.items),byTopic={};for(const row of rows)(byTopic[row.concept]??=[]).push(row.score);
+    const topicScores=Object.entries(byTopic).map(([concept,scores])=>({concept,score:Math.round(scores.reduce((n,x)=>n+x,0)/scores.length),samples:scores.length})).sort((a,b)=>a.score-b.score);
+    state.reports[key]={...(await callAI("report",{subject:state.settings.subject,period,current:periodStats(state,from,to,date),prior:periodStats(state,previousStart,previousEnd,date),strongest:topicScores.slice(-8).reverse(),weakest:topicScores.slice(0,8),weak:Object.values(state.revisions).filter(r=>r.lastScore!==null&&r.lastScore<70).map(r=>r.concept).slice(0,20),dueRevisions:Object.values(state.revisions).filter(r=>r.due<=date).length,difficulty})),period,from,to,id:key};
    }else if(action==="theme"){
     const index=Number(b.index);if(!Number.isInteger(index)||index<0||index>3)throw problem("Invalid reward.");const key="reward-"+index;if(state.themes[key])return reply();
     if(b.method==="earned"){if(!awardFor(state,"season-"+index))throw problem("Reach and pass the seasonal gate first.",403)}
