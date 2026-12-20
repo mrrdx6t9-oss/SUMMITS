@@ -1,0 +1,112 @@
+import React from "react";
+export const seasons = ["spring", "summer", "autumn", "winter"];
+const captions = {
+  trees: "Sunlight on the forest floor",
+  tahr: "Himalayan tahr",
+  leopard: "Snow leopard",
+  goose: "Bar-headed geese",
+  glacier: "Crevasses in glacial ice",
+  everest: "The Himalayan skyline",
+  bat: "A bat at rest",
+  spring: "First flowers beside a mountain stream",
+  summer: "An alpine lake in the high country",
+  autumn: "Autumn colour across the forest canopy",
+  winter: "Snow on the summit ridge",
+};
+export function Plate({ name, no }) {
+  return (
+    <figure className={"plate " + name}>
+      <img
+        src={"./art/" + name + ".webp"}
+        alt={captions[name]}
+        loading="lazy"
+        decoding="async"
+      />
+      <figcaption>
+        {no && <b>0{no} / 04</b>}
+        {captions[name]}
+      </figcaption>
+    </figure>
+  );
+}
+export function SeasonDial({ season, choose, playing, play }) {
+  return (
+    <div className="dial">
+      <button aria-label="Next season" onClick={() => choose((season + 1) % 4)}>
+        <span key={season} className={playing ? "running" : ""} />
+        {seasons[season]} ↗
+      </button>
+      <button
+        aria-label={playing ? "Pause seasons" : "Play seasons"}
+        onClick={() => play(!playing)}
+      >
+        {playing ? "Ⅱ" : "▶"}
+      </button>
+    </div>
+  );
+}
+export function Year(props) {
+  return (
+    <section className="year" aria-label="Four seasons">
+      {seasons.map((name, i) => (
+        <button
+          key={name}
+          aria-pressed={props.season === i}
+          onClick={() => props.choose(i)}
+        >
+          <img
+            alt={captions[name]}
+            src={"./art/" + name + ".webp"}
+            loading="lazy"
+            decoding="async"
+          />
+          <span>
+            <small>0{i + 1}</small>
+            {name}
+          </span>
+        </button>
+      ))}
+    </section>
+  );
+}
+const credits = {
+  autumn:
+    "https://unsplash.com/photos/autumn-forest-with-a-mountain-in-the-background-uQr4UIYM07Q",
+  leopard:
+    "https://unsplash.com/photos/snow-leopard-walking-on-snowy-ground-RmBzZVlLK7E",
+  winter:
+    "https://unsplash.com/photos/snowy-mountain-peak-under-a-clear-blue-sky-l6x954tJsaA",
+  goose:
+    "https://unsplash.com/photos/a-flock-of-bar-headed-geese-standing-in-a-grassy-field-ftw_ZgE-3_I",
+  tahr: "https://unsplash.com/photos/white-and-grey-goats-on-rock-_8QsyQkUACE",
+  summer:
+    "https://unsplash.com/photos/mountain-lake-surrounded-by-rocky-terrain-V43Mnktn09U",
+  glacier:
+    "https://unsplash.com/photos/glacier-with-deep-blue-crevasses-JmkwFahBIMQ",
+  spring:
+    "https://unsplash.com/photos/mountain-stream-in-green-valley-Mz9s6421Lb8",
+  trees:
+    "https://unsplash.com/photos/sunlight-filtering-through-a-dense-pine-forest-canopy-o36Q51fY8HM",
+  everest: "https://unsplash.com/photos/mt-everest-izOae89oonk",
+  bat: "https://unsplash.com/photos/a-bat-hangs-from-a-rock-wall-in-darkness-28gIbWVnNSw",
+};
+export function PhotoCredits({ page }) {
+  const keys = [
+    seasons,
+    ["glacier", "everest"],
+    ["trees", "tahr", "leopard", "goose", "bat"],
+    [],
+  ][page];
+  if (!keys.length) return null;
+  return (
+    <details>
+      <summary>Photography credits</summary>
+      {keys.map((k) => (
+        <a key={k} href={credits[k]} target="_blank" rel="noreferrer">
+          {captions[k]} · Unsplash ↗
+        </a>
+      ))}
+      <a href="https://unsplash.com/license">Unsplash License ↗</a>
+    </details>
+  );
+}

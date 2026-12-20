@@ -60,6 +60,19 @@ export function field(canvas, page) {
     frame,
     until = 0,
     last = 0;
+  const root = canvas.closest(".page");
+  const tint = () => {
+    if (page === 0)
+      uniforms.color.value.set(
+        getComputedStyle(root).getPropertyValue("--tone").trim(),
+      );
+  };
+  const observer = new MutationObserver(tint);
+  observer.observe(root, {
+    attributes: true,
+    attributeFilter: ["data-season"],
+  });
+  tint();
   const storm = () => (until = performance.now() + 3600);
   const draw = (now) => {
     frame = requestAnimationFrame(draw);
@@ -83,6 +96,7 @@ export function field(canvas, page) {
     cancelAnimationFrame(frame);
     window.removeEventListener("resize", resize);
     window.removeEventListener("storm", storm);
+    observer.disconnect();
     geo.dispose();
     mat.dispose();
     renderer.dispose();

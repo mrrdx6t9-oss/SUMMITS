@@ -1,3 +1,4 @@
+import { SeasonDial, Plate } from "./Seasons";
 import React, { useState, useRef, useLayoutEffect } from "react";
 import { animateStory } from "./motion";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -181,6 +182,9 @@ function Formation({ reduced }) {
           <Block item={formats[mode]} />
         </div>
       </section>
+      <div className="ice">
+        <Plate name="glacier" />
+      </div>
       <section className="section history">
         <div>
           <small>02 / A geological timeline</small>
@@ -189,6 +193,7 @@ function Formation({ reduced }) {
             <br />
             <em>the Himalaya.</em>
           </h2>
+          <Plate name="everest" />
         </div>
         <div>
           {time.map((item, i) => (
@@ -282,6 +287,11 @@ function Cave({ reduced }) {
             </svg>
           ))}
         </div>
+        {(stage === 1 || reduced) && (
+          <div className="roost">
+            <Plate name="bat" />
+          </div>
+        )}
         <div className="spelunk">
           <small>02 &nbsp; / &nbsp; Cave exploration</small>
           {reduced ? (
@@ -318,33 +328,7 @@ function Biodiversity({ reduced }) {
         </p>
         {zones.map((item, i) => (
           <div key={item[0]} className="zone reveal">
-            <div className="contours">
-              <svg viewBox="0 0 330 150" aria-hidden="true">
-                {Array.from({ length: 23 }, (_, j) => (
-                  <path
-                    key={j}
-                    d={Array.from(
-                      { length: 111 },
-                      (_, x) =>
-                        (x ? "L" : "M") +
-                        3 * x +
-                        " " +
-                        (142 -
-                          j * 3 -
-                          (32 + i * 13) *
-                            Math.exp(
-                              -Math.pow((x - 45 - j * 0.77 + i * 4) / 24, 2),
-                            ) +
-                          Math.sin(0.21 * x + i + j * 0.09) * 5 +
-                          Math.sin(x * 0.08 - j * 0.1) * 7),
-                    ).join(" ")}
-                    stroke="currentColor"
-                    opacity={0.26 + j * 0.025}
-                    fill="none"
-                  />
-                ))}
-              </svg>
-            </div>
+            <Plate name={["trees", "tahr", "leopard", "goose"][i]} no={i + 1} />
             <Block item={item} />
           </div>
         ))}
@@ -356,9 +340,12 @@ function Biodiversity({ reduced }) {
 function About() {
   return (
     <section className="section person">
-      <div className="portrait" aria-label="Portrait placeholder">
-        RB
-      </div>
+      <img
+        className="portrait"
+        loading="lazy"
+        src="./art/ritam.webp"
+        alt="Ritam Bag outdoors among evergreen trees"
+      />
       <div>
         <small>About the creator</small>
         <h2>
@@ -388,7 +375,7 @@ function About() {
     </section>
   );
 }
-export function Story({ page, reduced, scrollTo }) {
+export function Story({ page, reduced, scrollTo, climate }) {
   const [first, second, label, img] = titles[page];
   const main = useRef();
   useLayoutEffect(() => {
@@ -406,6 +393,7 @@ export function Story({ page, reduced, scrollTo }) {
             <em>{second}</em>
           </h1>
         </div>
+        <SeasonDial {...climate} />
         <div className="controls">
           <button className="scroll" onClick={() => scrollTo(main.current)}>
             <span>↓</span>Scroll to explore

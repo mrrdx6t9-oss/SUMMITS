@@ -30,7 +30,7 @@ Open the local URL printed by Vite. For a production check, run `npm run build` 
 - **#home** — Tap any summit marker, click a visible slope or use the sortable peak index. Press Escape to dismiss a profile. Click the Everest text to trigger the wind and snowstorm.
 - **#formation** — Scroll through the rising cross section, select any of four geological mechanisms, then follow the India–Eurasia timeline.
 - **#biodiversity** — Cross four altitude zones. Continue with the mouse wheel, touch or keyboard through the four cave stages.
-- **#about** — Replace the RB monogram and channel placeholders in `src/Story.jsx` when a portrait and verified channel URLs are ready.
+- **#about** — Replace the channel placeholders in `src/Story.jsx` when verified channel URLs are ready.
 
 The hash routes also work on static hosting under a subdirectory. The audio switch starts off. Wind is synthesised in the browser. The Everest sound is a separate one-shot effect. Reduced motion removes smooth scrolling, particle animation, the loading counter, parallax and the pinned cave sequence. The same cave notes remain in reading order.
 
@@ -48,3 +48,21 @@ Photographs are locally served WebP renditions from the [Unsplash license](https
 - [Milky Way over mountains](https://unsplash.com/photos/the-milky-way-galaxy-above-a-dark-mountain-landscape-KRW6npVtr2s)
 
 Vite bundles React, GSAP ScrollTrigger, Lenis, Three.js and the three typefaces via Fontsource. The WebGL particle renderer and scroll effects load separately. To reproduce the performance check, serve the built files with HTTP compression, then run Chrome DevTools Lighthouse in mobile mode. Device, network and GPU affect the result.
+
+## Seasonal edition
+
+The sun and moon button remembers the display mode. Each season runs for 30 seconds. Use the season dial to advance or pause. Reduced motion starts paused. Portrait supplied by Ritam Bag.
+
+Additional photography under the [Unsplash License](https://unsplash.com/license)
+
+- [Autumn](https://unsplash.com/photos/autumn-forest-with-a-mountain-in-the-background-uQr4UIYM07Q)
+- [Leopard](https://unsplash.com/photos/snow-leopard-walking-on-snowy-ground-RmBzZVlLK7E)
+- [Winter](https://unsplash.com/photos/snowy-mountain-peak-under-a-clear-blue-sky-l6x954tJsaA)
+- [Goose](https://unsplash.com/photos/a-flock-of-bar-headed-geese-standing-in-a-grassy-field-ftw_ZgE-3_I)
+- [Tahr](https://unsplash.com/photos/white-and-grey-goats-on-rock-_8QsyQkUACE)
+- [Summer](https://unsplash.com/photos/mountain-lake-surrounded-by-rocky-terrain-V43Mnktn09U)
+- [Glacier](https://unsplash.com/photos/glacier-with-deep-blue-crevasses-JmkwFahBIMQ)
+- [Spring](https://unsplash.com/photos/mountain-stream-in-green-valley-Mz9s6421Lb8)
+- [Trees](https://unsplash.com/photos/sunlight-filtering-through-a-dense-pine-forest-canopy-o36Q51fY8HM)
+- [Everest](https://unsplash.com/photos/mt-everest-izOae89oonk)
+- [Bat](https://unsplash.com/photos/a-bat-hangs-from-a-rock-wall-in-darkness-28gIbWVnNSw)

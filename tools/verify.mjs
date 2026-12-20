@@ -44,6 +44,24 @@ for (const id of [
     assert.equal(image.readUInt32LE(4) + 8, image.length);
   }
 }
+for (const id of [
+  "ritam",
+  "summer",
+  "spring",
+  "autumn",
+  "winter",
+  "leopard",
+  "goose",
+  "trees",
+  "tahr",
+  "bat",
+  "everest",
+  "glacier",
+]) {
+  const image = readFileSync("public/art/" + id + ".webp");
+  assert.equal(image.toString("ascii", 8, 12), "WEBP");
+  assert.equal(image.readUInt32LE(4) + 8, image.length);
+}
 console.log(
-  "Verified 10 heights, matching source labels, 2 sets of coordinates, 10 ridge profiles and 30 local WebPs.",
+  "Verified 10 heights, matching source labels, 2 sets of coordinates, 10 ridge profiles and 42 local WebPs.",
 );

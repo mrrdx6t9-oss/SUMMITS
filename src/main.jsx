@@ -6,6 +6,8 @@ import "@fontsource/space-grotesk/latin-400.css";
 import "@fontsource/space-grotesk/latin-600.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "./styles.css";
+import "./seasons.css";
+import { seasons, SeasonDial, Year, PhotoCredits } from "./Seasons";
 import { pages, peaks, coordinates, smallCoordinates, sources } from "./data";
 import ridges from "./ridges.json";
 import { useEffects, wind, Particles } from "./weather";
@@ -32,7 +34,7 @@ function useQuery(q) {
   }, [q]);
   return value;
 }
-function Header({ page, sound, setSound, go }) {
+function Header({ page, sound, setSound, go, day, toggleDay }) {
   const [menu, set] = useState(false);
   useEffect(() => {
     const esc = (e) => {
@@ -69,21 +71,55 @@ function Header({ page, sound, setSound, go }) {
           </a>
         ))}
       </nav>
-      <button
-        className="audio"
-        aria-pressed={sound}
-        onClick={() => {
-          wind(!sound);
-          setSound(!sound);
-        }}
-      >
-        <span className="waves">
-          {[5, 12, 19, 9, 15, 6].map((h) => (
-            <i key={h} style={{ height: h, animationDelay: -h / 10 + "s" }} />
-          ))}
-        </span>
-        Sound {sound ? "on" : "off"}
-      </button>
+      <div className="tools">
+        <button
+          className="sunSwitch"
+          onClick={toggleDay}
+          aria-label="Daylight"
+          aria-pressed={day}
+          title={day ? "Switch to night" : "Switch to daylight"}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          >
+            {day ? (
+              <path d="M20 15A9 9 0 019 4a9 9 0 1011 11Z" />
+            ) : (
+              <>
+                <circle cx="12" cy="12" r="4" />
+                {Array.from({ length: 8 }, (_, i) => (
+                  <path
+                    key={i}
+                    d="M12 2v2"
+                    transform={"rotate(" + 45 * i + " 12 12)"}
+                  />
+                ))}
+              </>
+            )}
+          </svg>
+        </button>
+        <button
+          className="audio"
+          aria-pressed={sound}
+          onClick={() => {
+            wind(!sound);
+            setSound(!sound);
+          }}
+        >
+          <span className="waves">
+            {[5, 12, 19, 9, 15, 6].map((h) => (
+              <i key={h} style={{ height: h, animationDelay: -h / 10 + "s" }} />
+            ))}
+          </span>
+          Sound {sound ? "on" : "off"}
+        </button>
+      </div>
       <button
         className="menu"
         aria-label="Navigation menu"
@@ -183,7 +219,7 @@ function Detail({ selected, set }) {
     </dialog>
   );
 }
-function Home({ reduced, scrollTo, sound }) {
+function Home({ reduced, scrollTo, sound, climate }) {
   const mobile = useQuery("(max-aspect-ratio: 1/1)"),
     coords = mobile ? smallCoordinates : coordinates;
   const [hover, setHover] = useState(null),
@@ -362,6 +398,7 @@ function Home({ reduced, scrollTo, sound }) {
             )}
           </div>
         ))}
+        <SeasonDial {...climate} />
         <div className="controls">
           <button className="scroll" onClick={() => scrollTo(indexRef.current)}>
             <span>↓</span>Scroll to explore
@@ -384,6 +421,7 @@ function Home({ reduced, scrollTo, sound }) {
           <Compass />
         </div>
       </section>
+      <Year {...climate} />
       <section className="section index" ref={indexRef}>
         <small>01 &nbsp; / &nbsp; Mountain atlas</small>
         <div className="split">
@@ -421,6 +459,20 @@ function App() {
     [sound, setSound] = useState(false);
   const reduced = useQuery("(prefers-reduced-motion: reduce)");
   const scrollTo = useEffects(page, reduced);
+  const [day, setDay] = useState(
+    () => localStorage.getItem("summits-light") === "day",
+  );
+  const [season, choose] = useState(0);
+  const [playing, play] = useState(!reduced);
+  useEffect(() => {
+    if (reduced) play(false);
+  }, [reduced]);
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(() => choose((i) => (i + 1) % 4), 30000);
+    return () => clearInterval(timer);
+  }, [playing, season]);
+  const climate = { season, choose, playing, play };
   const next = (page + 1) % 4;
   useLayoutEffect(() => {
     history.scrollRestoration = "manual";
@@ -437,7 +489,10 @@ function App() {
     window.scrollTo(0, 0);
   }, [page]);
   return (
-    <div className={"page theme" + page}>
+    <div
+      className={"page theme" + page + (day ? " day" : " night")}
+      data-season={seasons[season]}
+    >
       <a
         className="skip"
         href="#content"
@@ -449,6 +504,11 @@ function App() {
         Skip navigation
       </a>
       <Header
+        day={day}
+        toggleDay={() => {
+          localStorage.setItem("summits-light", day ? "night" : "day");
+          setDay(!day);
+        }}
         page={page}
         sound={sound}
         setSound={setSound}
@@ -458,10 +518,10 @@ function App() {
       />
       <main id="content" tabIndex="-1" key={page}>
         {page === 0 ? (
-          <Home {...{ reduced, scrollTo, sound }} />
+          <Home climate={climate} {...{ reduced, scrollTo, sound }} />
         ) : (
           <React.Suspense fallback={<div style={{ height: "100vh" }} />}>
-            <Story {...{ page, reduced, scrollTo }} />
+            <Story climate={climate} {...{ page, reduced, scrollTo }} />
           </React.Suspense>
         )}
         <section className="section refs">
@@ -472,6 +532,7 @@ function App() {
               <span>{title}</span>↗
             </a>
           ))}
+          <PhotoCredits page={page} />
         </section>
         <footer>
           <small>Next chapter &nbsp; / &nbsp; {two(next + 1)}</small>

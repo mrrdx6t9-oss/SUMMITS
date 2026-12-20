@@ -1,0 +1,452 @@
+.tools,
+.dial,
+.dial button,
+.sunSwitch {
+  display: flex;
+  align-items: center;
+}
+.tools {
+  gap: 12px;
+  margin-left: auto;
+}
+.sunSwitch {
+  justify-content: center;
+  border: 1px solid #ffffff60;
+  border-radius: 50%;
+  width: 41px;
+  height: 41px;
+}
+.sunSwitch:hover,
+.dial button:hover {
+  background: #ffffff28;
+}
+.dial {
+  position: absolute;
+  left: var(--pad);
+  bottom: 14%;
+  z-index: 8;
+  color: white;
+  background: #07112180;
+  border: 1px solid #ffffff50;
+  border-radius: 25px;
+  overflow: hidden;
+}
+.dial button {
+  height: 40px;
+  padding: 0 15px;
+  gap: 10px;
+  font: 11px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.dial button + button {
+  border-left: 1px solid #ffffff38;
+}
+.dial span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 10px var(--tone);
+}
+.dial .running:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background: var(--tone);
+  height: 2px;
+  width: 100%;
+  transform-origin: left;
+  animation: progress 30s linear forwards;
+}
+@keyframes progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.page {
+  transition:
+    background 0.65s,
+    color 0.65s;
+}
+[data-season="spring"] {
+  --tone: #ffbacc;
+  --wash: #ff87a7;
+  --forest: #468257;
+}
+[data-season="summer"] {
+  --tone: #ffe88e;
+  --wash: #ffbf51;
+  --forest: #1a8469;
+}
+[data-season="autumn"] {
+  --tone: #ff9654;
+  --wash: #ff6512;
+  --forest: #ab481b;
+}
+[data-season="winter"] {
+  --tone: #a4e4ff;
+  --wash: #619aff;
+  --forest: #7ab6d9;
+}
+.sky,
+.terrain,
+.cover > img,
+.stars,
+.moon {
+  transition:
+    filter 1.6s,
+    opacity 0.9s,
+    background-color 0.8s,
+    box-shadow 0.8s;
+}
+.sky:after,
+.terrain:after,
+.cover:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--wash);
+  mix-blend-mode: soft-light;
+  opacity: 0.6;
+  transition: background 2s;
+  pointer-events: none;
+}
+.terrain:after {
+  background: var(--forest);
+  mask-image: linear-gradient(transparent 49%, black 80%);
+  mix-blend-mode: color;
+  opacity: 0.64;
+}
+.terrain {
+  isolation: isolate;
+}
+.cover:before {
+  z-index: 1;
+  opacity: 0.5;
+}
+.night .sky {
+  filter: brightness(0.69) saturate(1.3);
+}
+.day .sky {
+  filter: brightness(1.32) saturate(0.82);
+}
+.day .stars {
+  opacity: 0;
+}
+.day .moon {
+  background: #fff9d8;
+  box-shadow: 0 0 45px 18px #ffdc8b99;
+}
+.day .terrain {
+  filter: brightness(1.14);
+}
+.day .atlas:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(#071d3f80, transparent 38%);
+}
+.day .headline,
+.day .everest {
+  text-shadow:
+    0 1px 5px #102440,
+    0 3px 18px #102440;
+}
+.day .cover > img {
+  filter: brightness(1.14);
+}
+.day.theme3 .cover > img {
+  opacity: 1;
+}
+.day {
+  --paper: #f6f3eb;
+  background: var(--paper);
+  color: #142335;
+}
+.day.theme2 {
+  --paper: #eef4e9;
+}
+.day.theme3 {
+  --paper: #f3f0fa;
+}
+.day :is(header, .atlas, .cover, .cave, dialog) {
+  color: #fff;
+}
+.day :is(.section, footer) {
+  --accent: #895018;
+  --alt: #125682;
+}
+.day.theme2 .section {
+  --accent: #116342;
+  --alt: #166a55;
+}
+.day.theme3 .section {
+  --accent: #623698;
+  --alt: #315379;
+}
+.day :is(.section p, .range, footer div) {
+  color: #37485c;
+}
+.day :is(.section, footer) :is(.row, a, .channel, .zone, .era, .tabs, div) {
+  border-color: #25354935;
+}
+.day .row:hover {
+  background: #1436500b;
+}
+.year {
+  display: flex;
+  height: clamp(350px, 56vw, 730px);
+  gap: 5px;
+  padding: 5px;
+}
+.year button {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  transition: flex 1.4s cubic-bezier(0.22, 0.68, 0.25, 1);
+}
+.year button[aria-pressed="true"] {
+  flex: 2.25;
+}
+.year img,
+.plate img,
+.portrait {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+.year img {
+  position: absolute;
+  inset: 0;
+  filter: brightness(0.6);
+  transition: filter 0.9s;
+}
+.year [aria-pressed="true"] img,
+.year button:hover img {
+  filter: none;
+}
+.year span,
+.plate figcaption {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(transparent, #030911ba);
+  color: white;
+  text-align: left;
+  padding: 90px 2vw 2vw;
+}
+.year span {
+  text-transform: capitalize;
+  font:
+    clamp(29px, 3.7vw, 76px) "Cormorant Garamond",
+    serif;
+}
+.year small {
+  display: block;
+  color: white;
+  margin-bottom: 12px;
+}
+.year [aria-pressed="true"] small {
+  color: var(--tone);
+}
+.plate {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  aspect-ratio: 1.28;
+}
+.plate img {
+  display: block;
+  transition: transform 1.5s;
+}
+.plate:hover img {
+  transform: scale(1.05);
+}
+.plate figcaption {
+  font: 11px/1.6 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 85px 22px 20px;
+}
+.plate b {
+  display: block;
+  color: #acf5df;
+  margin-bottom: 5px;
+}
+.plate.leopard {
+  aspect-ratio: 0.88;
+}
+.zone .plate img {
+  object-position: center 45%;
+}
+.ice .plate {
+  aspect-ratio: 3;
+}
+.ice figcaption {
+  padding-left: 6.75vw;
+}
+.history .plate {
+  margin-top: 3em;
+  aspect-ratio: 1.42;
+}
+.portrait {
+  height: auto;
+  object-position: center 40%;
+}
+.roost {
+  position: absolute;
+  right: 6vw;
+  top: 25%;
+  width: 37%;
+  pointer-events: none;
+}
+.roost .plate {
+  border-radius: 50% 50% 0 0;
+  aspect-ratio: 1.12;
+}
+summary {
+  cursor: pointer;
+  padding: 28px 0;
+}
+@media (min-width: 761px) {
+  .zone {
+    grid-template-columns: 1.25fr 1fr;
+  }
+  .zone:nth-child(odd) {
+    grid-template-columns: 1fr 1.25fr;
+  }
+  .zone:nth-child(odd) .plate {
+    order: 2;
+  }
+}
+@media (max-width: 1000px) {
+  .tools {
+    gap: 7px;
+  }
+  .sunSwitch {
+    width: 34px;
+    height: 34px;
+  }
+  .audio {
+    padding: 8px 4px;
+    border: none;
+  }
+}
+@media (max-width: 760px) {
+  .dial {
+    bottom: 12%;
+  }
+  .dial button {
+    height: 35px;
+    font-size: 10px;
+    padding: 0 12px;
+  }
+  .year {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 130vw;
+  }
+  .year span {
+    padding: 50px 14px 13px;
+  }
+  .year [aria-pressed="true"]:after {
+    position: absolute;
+    content: "";
+    inset: 0;
+    border-bottom: 4px solid var(--tone);
+  }
+  .zone {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+  .plate.leopard {
+    aspect-ratio: 1;
+  }
+  .ice .plate {
+    aspect-ratio: 1.25;
+  }
+  .roost {
+    top: 5%;
+    right: 6%;
+    width: min(43%, 26vh);
+  }
+  .roost figcaption {
+    display: none;
+  }
+  .still .roost {
+    position: relative;
+    margin: 40px auto;
+    right: auto;
+  }
+}
+@media (max-width: 385px) {
+  .tools .waves {
+    display: none;
+  }
+  .logo {
+    gap: 6px;
+  }
+  .tools .audio {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page *,
+  .page,
+  .page *:before,
+  .page *:after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.day .sky:after {
+  background: linear-gradient(120deg, #186ca7, transparent 75%), var(--wash);
+}
+.day .everest {
+  background: linear-gradient(90deg, #12294680, transparent);
+  border-left-color: #fff;
+}
+.day .everest span {
+  color: #fff;
+}
+.day .atlas .kicker {
+  color: white;
+}
+.day .atlas:before {
+  background:
+    linear-gradient(115deg, #0d214a66, transparent 57%),
+    linear-gradient(#071d3f80, transparent 38%);
+}
+.day .moon {
+  z-index: 2;
+}
+@media (max-width: 760px) and (max-height: 740px) {
+  .dial {
+    bottom: 11%;
+  }
+  .dial button {
+    height: 32px;
+    padding: 0 9px;
+  }
+}
+.history > *,
+.person > *,
+.zone > * {
+  min-width: 0;
+}
+.plate img {
+  position: absolute;
+  inset: 0;
+}
+.plate {
+  width: 100%;
+}
