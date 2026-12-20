@@ -3,11 +3,11 @@ import {createServer} from "node:http";
 import {readFile} from "node:fs/promises";
 import {resolve,extname,sep} from "node:path";
 import {createHandler} from "../api/pebble.js";
-import {memoryStore,TEST_CODE,sampleModel} from "./pebble-test-support.mjs";
+import {memoryStore,TEST_CODE,TEST_CODES,sampleModel} from "./pebble-test-support.mjs";
 const base=resolve("dist");
 const port=Number(process.env.PEBBLE_TEST_PORT)||4174;
 let offset=0;
-const handle=createHandler({env:{PEBBLE_UNLOCK_CODE:TEST_CODE},store:memoryStore(),model:sampleModel,clock:()=>Date.now()+offset});
+const handle=createHandler({env:{PEBBLE_UNLOCK_CODE:TEST_CODE,PEBBLE_ACCESS_CODES:JSON.stringify(TEST_CODES)},store:memoryStore(),model:sampleModel,clock:()=>Date.now()+offset});
 const types={".html":"text/html",".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".webp":"image/webp",".woff2":"font/woff2",".woff":"font/woff",".json":"application/json"};
 createServer(async (req,res)=>{
  try{
