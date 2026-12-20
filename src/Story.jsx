@@ -1,4 +1,5 @@
 import { SeasonDial, Plate, FieldGallery } from "./Seasons";
+import { CoffeePortrait } from "./CoffeePortrait";
 import React, { useState, useRef, useLayoutEffect } from "react";
 import { animateStory } from "./motion";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -322,41 +323,43 @@ function Biodiversity({ reduced }) {
     </>
   );
 }
-function About() {
+function About({ reduced }) {
+  const [coffeeOpen, setCoffeeOpen] = useState(false);
   return (
     <>
       <section className="section person">
-      <img
-        className="portrait"
-        loading="lazy"
-        decoding="async"
-        width="1175"
-        height="1280"
-        src="./art/ritam.webp"
-        alt="Ritam Bag outdoors among evergreen trees"
-      />
-      <div>
-        <small>About the creator</small>
-        <h2>
-          Ritam <em>Bag</em>
-        </h2>
-        <p>
-          I’m a second-year B.Tech student in Computer Science and Engineering
-          at NIT Sikkim. I build games in Unity and make interactive experiences
-          for the web.
-        </p>
-        <p>
-          For SUMMITS, I wanted a landscape you could play with. Each peak opens
-          a field note. A scroll takes you from sunlight to the floor of a cave.
-        </p>
-        <a className="channel" href="https://github.com/mrrdx6t9-oss" target="_blank" rel="noreferrer">
-          GitHub <small>mrrdx6t9-oss ↗</small>
-        </a>
-        <p className="note">
-          Profile supplied by Ritam. The links below cover the department and
-          the Himalayan setting.
-        </p>
-      </div>
+      <CoffeePortrait reduced={reduced} open={coffeeOpen} setOpen={setCoffeeOpen} />
+      {coffeeOpen ? (
+        <div className="coffee-message" data-reduced={Boolean(reduced)} key="coffee" aria-live="polite">
+          <small>For the next ascent</small>
+          <h2>A little <em>fuel.</em></h2>
+          <p>Seems like a coffee costs around $0.50.</p>
+          <p>Help me build the next adventure. No obligation, just gratitude.</p>
+        </div>
+      ) : (
+        <div>
+          <small>About the creator</small>
+          <h2>
+            Ritam <em>Bag</em>
+          </h2>
+          <p>
+            I’m a second-year B.Tech student in Computer Science and Engineering
+            at NIT Sikkim. I build games in Unity and make interactive experiences
+            for the web.
+          </p>
+          <p>
+            For SUMMITS, I wanted a landscape you could play with. Each peak opens
+            a field note. A scroll takes you from sunlight to the floor of a cave.
+          </p>
+          <a className="channel" href="https://github.com/mrrdx6t9-oss" target="_blank" rel="noreferrer">
+            GitHub <small>mrrdx6t9-oss ↗</small>
+          </a>
+          <p className="note">
+            Profile supplied by Ritam. The links below cover the department and
+            the Himalayan setting.
+          </p>
+        </div>
+      )}
       </section>
       <FieldGallery group="landscape" />
     </>
@@ -394,7 +397,7 @@ export function Story({ page, reduced, scrollTo, climate }) {
         ) : page === 2 ? (
           <Biodiversity reduced={reduced} />
         ) : (
-          <About />
+          <About reduced={reduced} />
         )}
       </div>
     </>

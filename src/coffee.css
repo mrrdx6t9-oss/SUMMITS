@@ -1,0 +1,137 @@
+/* About — optional creator support. Portrait palette stays fixed across seasons. */
+.coffee-portrait {
+  width: min(100%, 480px);
+  min-width: 0;
+  justify-self: center;
+  margin: 0 auto;
+}
+.coffee-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  perspective: 1200px;
+}
+.coffee-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: transform .75s cubic-bezier(.22,.68,.25,1);
+}
+.coffee-front {
+  padding: 3px;
+  border-radius: 50%;
+  background: conic-gradient(from 36deg, #ffbacc, #ffe88e, #ff9654, #a4e4ff, #ffbacc);
+  box-shadow: 0 0 24px #a4e4ff28, 0 0 36px #ff965419;
+}
+.person .coffee-front .portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center;
+}
+.coffee-back {
+  transform: rotateY(180deg);
+  border: 1px solid var(--tone, #a4e4ff);
+  border-radius: 24px;
+  background: #080e1b;
+  box-shadow: 0 0 27px color-mix(in srgb, var(--tone, #a4e4ff) 36%, transparent),
+              inset 0 0 20px color-mix(in srgb, var(--tone, #a4e4ff) 12%, transparent);
+  padding: 12px;
+}
+.coffee-card[data-open="true"] .coffee-front { transform: rotateY(-180deg); }
+.coffee-card[data-open="true"] .coffee-back { transform: rotateY(0); }
+.coffee-qr {
+  width: 100%;
+  height: auto;
+  display: block;
+  color: var(--tone, #a4e4ff);
+}
+.coffee-qr-bg { fill: #080e1b; }
+.coffee-qr-modules { fill: currentColor; }
+.coffee-qr[data-standard="true"] { color: #111; }
+.coffee-qr[data-standard="true"] .coffee-qr-bg { fill: #fff; }
+.coffee-actions {
+  text-align: center;
+  margin-top: 24px;
+}
+.coffee-actions h3 {
+  font: italic clamp(27px, 3vw, 40px)/1.15 var(--serif);
+  margin: 0 0 9px;
+}
+.coffee-actions p {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0 auto 16px;
+  max-width: 38ch;
+}
+.coffee-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.coffee-buttons button {
+  min-height: 44px;
+  padding: 11px 16px;
+  border-radius: 30px;
+  border: 1px solid var(--tone, #a4e4ff);
+  font: 12px/1.35 var(--mono);
+}
+.coffee-toggle {
+  color: #08101b;
+  background: var(--tone, #a4e4ff);
+}
+.coffee-standard { color: inherit; }
+.coffee-buttons button:hover { box-shadow: 0 0 15px color-mix(in srgb, var(--tone, #a4e4ff) 35%, transparent); }
+.day .section .coffee-back { border-color: var(--tone, #a4e4ff); }
+.day .coffee-buttons button { border-color: currentColor; }
+.day .coffee-toggle { border-color: #08101b; }
+.coffee-card[data-reduced="true"] .coffee-face { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .coffee-face { transition: none; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .coffee-portrait { margin: 0 auto 45px; }
+}
+
+/* One-shot edge burst on each flip. Never obscure the QR or its quiet zone. */
+.coffee-sparkles {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.coffee-sparkles span {
+  position: absolute;
+  width: var(--spark-size);
+  height: var(--spark-size);
+  opacity: 0;
+  background: var(--tone, #a4e4ff);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  filter: drop-shadow(0 0 3px var(--tone, #a4e4ff));
+  animation: coffee-spark .72s var(--spark-delay) ease-out both;
+}
+@keyframes coffee-spark {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.2) rotate(0deg); }
+  35% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(30deg); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--spark-x)), calc(-50% + var(--spark-y))) scale(.3) rotate(75deg); }
+}
+.coffee-message h2 { font-size: clamp(54px, 6vw, 106px); }
+.coffee-message { animation: coffee-message-in .45s ease-out both; }
+@keyframes coffee-message-in {
+  from { opacity: .35; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coffee-sparkles { display: none; }
+  .coffee-message { animation: none; }
+}
+
+.coffee-message[data-reduced="true"] { animation: none; }
