@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { formationExamples, mountainRegions } from "../src/worldData.js";
 import {
   peaks,
   sources,
@@ -92,4 +93,23 @@ for (const photo of Object.values(photos)) {
   assert.ok(photo.author && photo.license);
   if (photo.terms) assert.equal(new URL(photo.terms).hostname, "creativecommons.org");
 }
-console.log("Verified 10 heights, 10 ridge profiles, 73 WebPs, photo metadata and responsive variants.");
+const worldPhotos = JSON.parse(readFileSync("src/worldPhotos.json", "utf8"));
+assert.deepEqual(formationExamples.map(x => x.id), ["fold", "block", "volcanic"]);
+assert.equal(new Set(mountainRegions.map(r => r.continent)).size, 6);
+assert.equal(worldPhotos.length, 9);
+for (const example of [...formationExamples, ...mountainRegions]) {
+  assert.ok(worldPhotos.some(p => p.id === example.photo));
+  assert.equal(new URL(example.source).protocol, "https:");
+}
+for (const photo of worldPhotos) {
+  assert.ok(photo.author && photo.license && photo.width === 3840 && photo.height > 1000);
+  assert.equal(new URL(photo.url).hostname, "commons.wikimedia.org");
+  assert.equal(new URL(photo.terms).hostname, "creativecommons.org");
+  for (const suffix of ["", "-sm", "-md"]) verifyWebp("public/world/" + photo.id + suffix + ".webp");
+}
+for (const id of ["vol", "bio", "cave", "astro"]) verifyWebp("public/art/" + id + "-xl.webp");
+for (const photo of fields.filter(p => p.fullWidth)) {
+  assert.equal(photo.fullWidth, 3840);
+  verifyWebp("public/field-notes/" + photo.id + "-4k.webp");
+}
+console.log("Verified 10 heights, 10 ridge profiles, 3 summit formation rails, 6 world regions, 106 WebPs and photo metadata.");

@@ -34,7 +34,7 @@
         link.rel = "preload";
         link.as = "image";
         link.imageSrcset =
-          "./art/" + cover + "-sm.webp 960w, ./art/" + cover + ".webp 2560w";
+          "./art/" + cover + "-sm.webp 960w, ./art/" + cover + ".webp 2560w, ./art/" + cover + "-xl.webp " + (cover === "bio" ? 3072 : 3840) + "w";
         link.imageSizes = "100vw";
         link.fetchPriority = "high";
         document.head.appendChild(link);

@@ -2,6 +2,10 @@ import React from "react";
 import fieldPhotos from "./fieldPhotos.json";
 export const seasons = ["spring", "summer", "autumn", "winter"];
 const captions = {
+  vol: "Volcanic eruption",
+  bio: "Misty mountain forest",
+  cave: "Limestone cavern",
+  astro: "Milky Way over mountains",
   trees: "Sunlight on the forest floor",
   tahr: "Himalayan tahr",
   leopard: "Snow leopard",
@@ -76,7 +80,12 @@ export function Year(props) {
     </section>
   );
 }
+const coverAuthors = { vol: "Izabela Kraus", bio: "Laura Chouette", cave: "Tim Raderschad", astro: "Sreehari Devadas" };
 const credits = {
+  vol: "https://unsplash.com/photos/a-volcano-erupts-lava-as-the-sun-sets-YAZu3byNhlY",
+  bio: "https://unsplash.com/photos/dark-misty-mountains-covered-in-pine-trees-Z5ygexMxBzw",
+  cave: "https://unsplash.com/photos/limestone-rock-formations-in-cave-nClxKzCIGIs",
+  astro: "https://unsplash.com/photos/the-milky-way-galaxy-above-a-dark-mountain-landscape-KRW6npVtr2s",
   autumn:
     "https://unsplash.com/photos/autumn-forest-with-a-mountain-in-the-background-uQr4UIYM07Q",
   leopard:
@@ -100,9 +109,9 @@ const credits = {
 export function PhotoCredits({ page }) {
   const keys = [
     seasons,
-    ["glacier", "everest"],
-    ["trees", "tahr", "leopard", "goose", "bat"],
-    [],
+    ["vol", "glacier"],
+    ["bio", "cave", "trees", "tahr", "leopard", "goose", "bat"],
+    ["astro"],
   ][page];
   if (!keys.length) return null;
   return (
@@ -110,7 +119,7 @@ export function PhotoCredits({ page }) {
       <summary>Photography credits</summary>
       {keys.map((k) => (
         <a key={k} href={credits[k]} target="_blank" rel="noreferrer">
-          {captions[k]} · Unsplash ↗
+          {captions[k]} · {coverAuthors[k] ? coverAuthors[k] + " / " : ""}Unsplash ↗
         </a>
       ))}
       <a href="https://unsplash.com/license">Unsplash License ↗</a>
@@ -130,7 +139,7 @@ export function FieldGallery({ group }) {
           <figure className="field-card" key={photo.id}>
             <img
               src={`./field-notes/${photo.id}.webp`}
-              srcSet={`./field-notes/${photo.id}-sm.webp 640w, ./field-notes/${photo.id}.webp ${photo.width}w`}
+              srcSet={`./field-notes/${photo.id}-sm.webp 640w, ./field-notes/${photo.id}.webp ${photo.width}w` + (photo.fullWidth ? `, ./field-notes/${photo.id}-4k.webp ${photo.fullWidth}w` : "")}
               sizes="(max-width: 680px) 90vw, 45vw"
               alt={photo.caption}
               width={photo.width}
@@ -141,6 +150,7 @@ export function FieldGallery({ group }) {
             <figcaption>
               {photo.caption}
               <small><a href={photo.url} target="_blank" rel="noreferrer">{photo.author} / Wikimedia Commons</a> · <a href={photo.terms} target="_blank" rel="noreferrer">{photo.license}</a> · Resized, WebP; display cropped</small>
+              {photo.fullWidth && <a className="full-photo" href={`./field-notes/${photo.id}-4k.webp`} target="_blank" rel="noreferrer">View full photo ({photo.fullWidth.toLocaleString("en-US")} × {photo.fullHeight.toLocaleString("en-US")}) ↗</a>}
             </figcaption>
           </figure>
         ))}

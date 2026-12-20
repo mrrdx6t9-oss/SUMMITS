@@ -2,7 +2,8 @@ import { SeasonDial, Plate, FieldGallery } from "./Seasons";
 import React, { useState, useRef, useLayoutEffect } from "react";
 import { animateStory } from "./motion";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { formats, time, zones, cave } from "./data";
+import { formats, zones, cave } from "./data";
+import { FormationRails, WorldHabitats } from "./WorldAtlas";
 const titles = [
   null,
   ["Born of", "pressure.", "Plates   /   Pressure   /   Time", "vol"],
@@ -14,7 +15,7 @@ function Landscape({ name }) {
     <img
       fetchPriority={name === "cave" ? "low" : "high"}
       src={"./art/" + name + ".webp"}
-      srcSet={"./art/" + name + "-sm.webp 960w, ./art/" + name + ".webp 2560w"}
+      srcSet={"./art/" + name + "-sm.webp 960w, ./art/" + name + ".webp 2560w, ./art/" + name + "-xl.webp " + (name === "bio" ? 3072 : 3840) + "w"}
       sizes="100vw"
       alt=""
       loading={name === "cave" ? "lazy" : "eager"}
@@ -160,12 +161,12 @@ function Formation({ reduced }) {
       <section className="section" ref={ref}>
         <small>01 / Mountain building</small>
         <h2>
-          Four ways <em>up.</em>
+          Three major ways <em>up.</em>
         </h2>
         <p>
           Orogeny means mountain building. Some ranges rise as moving plates
           squeeze the crust. Others grow where the crust stretches or where
-          molten rock finds a way up. These processes can overlap.
+          molten rock finds a way up. These three broad types are not exclusive; dome intrusion is shown as a related mechanism.
         </p>
         <div className="tabs">
           {formats.map(([name], i) => (
@@ -185,24 +186,7 @@ function Formation({ reduced }) {
       <div className="ice">
         <Plate name="glacier" />
       </div>
-      <section className="section history">
-        <div>
-          <small>02 / A geological timeline</small>
-          <h2>
-            The making of
-            <br />
-            <em>the Himalaya.</em>
-          </h2>
-          <Plate name="everest" />
-        </div>
-        <div>
-          {time.map((item, i) => (
-            <div className="era reveal" key={i}>
-              <Block item={item} />
-            </div>
-          ))}
-        </div>
-      </section>
+      <FormationRails Block={Block} />
     </>
   );
 }
@@ -293,7 +277,7 @@ function Cave({ reduced }) {
           </div>
         )}
         <div className="spelunk">
-          <small>02 &nbsp; / &nbsp; Cave exploration</small>
+          <small>03 &nbsp; / &nbsp; Cave exploration</small>
           {reduced ? (
             cave.map((item) => <Block item={item} key={item[0]} />)
           ) : (
@@ -333,7 +317,7 @@ function Biodiversity({ reduced }) {
           </div>
         ))}
       </section>
-      <FieldGallery group="wildlife" />
+      <WorldHabitats />
       <Cave reduced={reduced} />
     </>
   );

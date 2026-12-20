@@ -85,10 +85,35 @@ Each card loads a scaled WebP copy from Wikimedia Commons. The display crops to 
 
 ## Sikkim field photography
 
-The About and Biodiversity chapters contain locally served WebP copies (full and 640px variants) of five Wikimedia Commons photographs. Every card links its creator, source and license; originals were resized and converted to WebP, and the layout crops them for display. The copies retain the source license.
+The About chapter contains two local Sikkim landscape photographs; the original three Sikkim biodiversity photos remain archived with their credits. The Biodiversity chapter now presents six representative global montane regions instead. Every card links its creator, source and license; originals were resized and converted to WebP, and the layout crops them for display. The copies retain the source license.
 
 - [Red panda resting in a Sikkim forest](https://commons.wikimedia.org/wiki/File:A_Red_Panda.jpg) — Tej Patel / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
 - [Gurudongmar Lake, North Sikkim](https://commons.wikimedia.org/wiki/File:Gurudongmar.Lake.jpg) — StoriesofKabeera / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
 - [Himalayan monal in flight, Pangolakha Wildlife Sanctuary](https://commons.wikimedia.org/wiki/File:HIMALAYAN_MONAL.jpg) — ARIJITSEN / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
 - [Rhododendrons in Yumthang Valley, North Sikkim](https://commons.wikimedia.org/wiki/File:Rhododendron_Sikkim.jpg) — Schwiki / [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0)
 - [Misty morning in Yumthang Valley, Sikkim](https://commons.wikimedia.org/wiki/File:Yumthung_valley%2C_Sikkim.jpg) — Ujwala Bhat / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
+
+
+## Global mountain edition
+
+Formation has three illustrated scrolling case studies: Everest (fold/thrust), Margherita Peak on Mount Stanley (fault-block range), and Ojos del Salado (volcanic). The fault-block example is the Rwenzori's highest summit, not an asserted worldwide record. Ojos del Salado uses the Smithsonian Global Volcanism Program's current 6,879 m figure; other surveys differ. The dome diagram remains an additional mechanism, outside the three broad types.
+
+The Biodiversity chapter compares mountain habitats across six continents, retaining the altitude-zone and cave experiences. Educational references are in `src/worldData.js` and the formation bibliography in `src/data.js`.
+
+Nine new source photographs have 3840-pixel-wide WebP masters and 640/1440-pixel responsive variants. The source aspect ratios are retained except the cropped Ojos panorama, flagged in the credit. The existing Sikkim landscapes have 3840-pixel versions. Formation, cave and About covers use 3840-wide versions of the same originals; the existing portrait-oriented biodiversity cover has a 3072-wide crop because its original width is only 3072 pixels. No original is enlarged to simulate 4K. Larger versions are loaded only when screen density warrants them, or when the user opens a full-photo link.
+
+### Global photography
+
+All resized versions retain their source licenses, and each photo has its attribution and license in the interface. See `src/worldPhotos.json` for full metadata.
+
+- [everest](https://commons.wikimedia.org/wiki/File:Mount_Everest%2C_Himalayas.jpg) — Vyacheslav Argenberg / [CC BY 4.0](https://creativecommons.org/licenses/by/4.0)
+- [ojos](https://commons.wikimedia.org/wiki/File:Ojos_del_Salado_02-2020.jpg) — Calvmoes / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) (cropped panorama)
+- [stanley](https://commons.wikimedia.org/wiki/File:Mount_Stanley_Glacier.jpg) — Byekwaso Blasio / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
+- [andes](https://commons.wikimedia.org/wiki/File:Andean_cloudforest_-_Mindo.jpg) — nearsjasmine / [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0)
+- [himalaya](https://commons.wikimedia.org/wiki/File:%28A%29_Valley_of_flowers%2C_Garhwal_Uttarakhand_India.jpg) — Alosh Bennett / [CC BY 2.0](https://creativecommons.org/licenses/by/2.0)
+- [afromontane](https://commons.wikimedia.org/wiki/File:Bog_in_Mulyambuli_valley_Rwenzori.jpg) — Rafał Kozubek / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
+- [alps](https://commons.wikimedia.org/wiki/File:Alpine_meadows.jpg) — Peter Sabol / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
+- [rockies](https://commons.wikimedia.org/wiki/File:Tundra_in_Rocky_Mountain_National_Park.jpg) — atbaker / [CC BY 2.0](https://creativecommons.org/licenses/by/2.0)
+- [southern-alps](https://commons.wikimedia.org/wiki/File:Hooker_Valley_Track%2C_Mount_Cook%2C_New_Zealand.jpg) — Bonito Coquito / [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
+
+Cover credits: Izabela Kraus (eruption), Laura Chouette (forest), Tim Raderschad (cave), Sreehari Devadas (night sky), all on Unsplash under its free photo license; original links above. XL covers retain the original site crop.
