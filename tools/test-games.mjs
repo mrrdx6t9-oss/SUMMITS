@@ -36,5 +36,6 @@ for(const [peak,cfg] of Object.entries(expeditionCatalog)){
 }
 const wrong=gameState(expeditionCatalog.Kilimanjaro);for(let i=0;i<3;i++)gamePick(wrong,(wrong.target+1)%4);assert.equal(wrong.status,"lost");
 const template=fs.readFileSync(new URL("../src/tour/atlas.html",import.meta.url),"utf8"),photos=JSON.parse(fs.readFileSync(new URL("../src/peakPhotos.json",import.meta.url),"utf8")),terrain=fs.readFileSync(new URL("../src/tour/terrain.js",import.meta.url),"utf8");
-const html=createTourDocument(template,photos,"https://preview.example",[],terrain,src);assert.doesNotMatch(html,/__GAMES_CODE__|__TERRAIN_CODE__/);new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
+const [rewards,camp,weather]=["rewards.js","camp.js","weather.js"].map(n=>fs.readFileSync(new URL("../src/tour/"+n,import.meta.url),"utf8"));
+const html=createTourDocument(template,photos,"https://preview.example",[],terrain,src,rewards,camp,weather);assert.doesNotMatch(html,/__(GAMES_CODE|TERRAIN_CODE|REWARDS_CODE|CAMP_CODE|WEATHER_CODE|REWARDS)__/);new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
 console.log("10 different mechanics, goal states, original Canvas rendering and generated document passed.");

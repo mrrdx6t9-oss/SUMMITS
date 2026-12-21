@@ -48,7 +48,7 @@ function matrixMultiply(a,b){const c=new Float32Array(16);for(let i=0;i<4;i++)fo
 const terrainViewer=(()=>{
   const get=id=>document.getElementById(id),q=terrainMath;let scene=null,token=0,requestCallback=null;
   const c=get("terrainCanvas"),screen=get("terrainView"),status=get("terrainStatus"),map=get("terrainMap"),keys=new Set();let prevTime=0;
-  const presets={dawn:{sun:[-.7,.34,-.45],fog:[.50,.48,.48],sky:"linear-gradient(#263b57 0%,#bda0a0 58%,#e9c092 100%)",tint:[1.16,.91,.75]},day:{sun:[-.42,.82,-.4],fog:[.55,.68,.73],sky:"linear-gradient(#163f6a 0%,#7ea9c2 57%,#cbdbe1 100%)",tint:[1,1,1]},dusk:{sun:[.65,.27,.45],fog:[.52,.40,.47],sky:"linear-gradient(#1d2c48 0%,#916987 56%,#e3a082 100%)",tint:[1.17,.82,.68]}};
+  const presets={night:{sun:[-.25,.45,-.2],fog:[.055,.10,.19],sky:"linear-gradient(#07101f,#1d3653 65%,#46516d)",tint:[.35,.47,.75]},dawn:{sun:[-.7,.34,-.45],fog:[.50,.48,.48],sky:"linear-gradient(#263b57 0%,#bda0a0 58%,#e9c092 100%)",tint:[1.16,.91,.75]},day:{sun:[-.42,.82,-.4],fog:[.55,.68,.73],sky:"linear-gradient(#163f6a 0%,#7ea9c2 57%,#cbdbe1 100%)",tint:[1,1,1]},dusk:{sun:[.65,.27,.45],fog:[.52,.40,.47],sky:"linear-gradient(#1d2c48 0%,#916987 56%,#e3a082 100%)",tint:[1.17,.82,.68]}};
   const snow={Everest:5.5,Kangchenjunga:5.1,"Mont Blanc":2.9,Kilimanjaro:4.9,Denali:1.45,Fuji:2.75,Aconcagua:4.8,K2:5.15,"Ben Nevis":1.10,Kosciuszko:1.85};
   function shader(gl,type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const msg=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(msg)}return s}
   // Program uses terrain elevation and surface inclination; coloration and lighting are illustrative.
@@ -82,7 +82,7 @@ const terrainViewer=(()=>{
     get("terrainHeight").textContent=peak.height;get("terrainSample").textContent="Grid spacing "+data.sampleMeters+" m source · "+(step===2?"179 m mesh · ":"")+"20 × 20 km";
     get("terrainRange").textContent=data.min.toLocaleString()+"–"+data.max.toLocaleString()+" m DEM";
     get("terrainLoading").hidden=true;c.hidden=false;get("terrainHUD").hidden=false;
-    setMode("orbit");timeOfDay("day");get("reliefMode").setAttribute("aria-pressed","false");drawMini();resize();status.textContent="Drag to rotate · scroll or +/− to zoom";
+    setMode("orbit");timeOfDay("day");window.expeditionWeather?.reset();get("reliefMode").setAttribute("aria-pressed","false");drawMini();resize();status.textContent="Drag to rotate · scroll or +/− to zoom";
     prevTime=performance.now();const generation=token;requestAnimationFrame(t=>frame(t,generation));
   }
   function dispose(){if(!scene)return;const {gl,vb,ib,prog}=scene;gl.deleteBuffer(vb);gl.deleteBuffer(ib);gl.deleteProgram(prog);scene=null}
@@ -164,7 +164,7 @@ const terrainViewer=(()=>{
   document.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));window.addEventListener("blur",()=>keys.clear());
   for(const b of document.querySelectorAll("[data-move]")){const k=b.dataset.move;const stop=()=>keys.delete(k);b.addEventListener("pointerdown",e=>{e.preventDefault();keys.add(k);b.setPointerCapture(e.pointerId)});b.addEventListener("pointerup",stop);b.addEventListener("pointercancel",stop);b.addEventListener("lostpointercapture",stop);}
   for(const b of document.querySelectorAll("[data-camera]"))b.addEventListener("click",()=>setMode(b.dataset.camera));
-  for(const b of document.querySelectorAll("[data-light]"))b.addEventListener("click",()=>timeOfDay(b.dataset.light));
+  for(const b of document.querySelectorAll("[data-light]"))b.addEventListener("click",()=>{window.expeditionWeather?.manualLight();timeOfDay(b.dataset.light)});
   get("terrainReset").onclick=reset;get("terrainNear").onclick=()=>zoom(-1.1);get("terrainFar").onclick=()=>zoom(1.1);
   get("reliefMode").onclick=()=>{if(scene){scene.style=1-scene.style;scene.dirty=true;get("reliefMode").setAttribute("aria-pressed",String(scene.style===1))}};
   c.addEventListener("webglcontextlost",e=>{e.preventDefault();dispose();get("terrainHUD").hidden=true;get("terrainLoading").hidden=false;get("terrainLoadingText").textContent="Graphics context lost. Return to the atlas and reopen the mountain."});
@@ -188,5 +188,5 @@ const terrainViewer=(()=>{
   }
   function close(){if(screen.hidden)return;token++;if(requestCallback){requestCallback.reject(Error("Closed"));requestCallback=null}dispose();keys.clear();screen.hidden=true;document.body.style.overflow="";get("explore3d").focus()}
   get("terrainExit").onclick=close;
-  return {open,close};
+  window.terrainViewerControl={setLight:timeOfDay};return {open,close};
 })();

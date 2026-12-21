@@ -1,5 +1,9 @@
 import React,{useEffect,useMemo,useRef} from "react";
 import template from "./atlas.html?raw";
+import rewardsCode from "./rewards.js?raw";
+import campCode from "./camp.js?raw";
+import weatherCode from "./weather.js?raw";
+import {readRewards,saveReward} from "./rewards.js";
 import gamesCode from "./games.js?raw";
 import terrainCode from "./terrain.js?raw";
 import photos from "../peakPhotos.json";
@@ -10,9 +14,9 @@ function Atlas({member,onClose}){
   const frame=useRef(null);
   const key=tourJournalKey(member.id,member.selectedProfile);
   const initial=useMemo(()=>{
-    let journal=[];
-    try{journal=readJournal(window.localStorage,key)}catch{}
-    return createTourDocument(template,photos,window.location.origin,journal,terrainCode,gamesCode);
+    let journal=[],rewards=null;
+    try{journal=readJournal(window.localStorage,key);rewards=readRewards(window.localStorage,key,journal)}catch{}
+    return createTourDocument(template,photos,window.location.origin,journal,terrainCode,gamesCode,rewardsCode,campCode,weatherCode,rewards);
   },[key]);
   useEffect(()=>{
     let pending=null;
@@ -35,7 +39,11 @@ function Atlas({member,onClose}){
         }
         return;
       }
-      try{recordPeak(window.localStorage,key,message.peak)}catch{}
+      try{
+        const storage=window.localStorage,legacy=readJournal(storage,key);
+        if(message.type==="reward"){saveReward(storage,key,legacy,message.action);return}
+        if(message.type==="complete"){saveReward(storage,key,legacy,{type:"complete",peak:message.peak});recordPeak(storage,key,message.peak)}
+      }catch{}
     };
     window.addEventListener("message",handler);
     return()=>{pending?.abort();window.removeEventListener("message",handler)};

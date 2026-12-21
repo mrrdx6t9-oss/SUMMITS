@@ -86,7 +86,7 @@ function gameCircle(ctx,x,y,r,fill){ctx.fillStyle=fill;ctx.beginPath();ctx.arc(x
 function gameText(ctx,text,x,y,size=20,color="#f3f5e8",align="center"){ctx.fillStyle=color;ctx.font="600 "+size+"px system-ui,sans-serif";ctx.textAlign=align;ctx.fillText(text,x,y)}
 function gameRect(ctx,x,y,w,h,color,r=8){ctx.fillStyle=color;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);ctx.fill()}
 // Same shape and friendly face as the existing PebbleArt; expedition equipment is non-ceremonial.
-function expeditionPebble(ctx,x,y,scale,outfit){
+function expeditionPebble(ctx,x,y,scale,outfit,accessory=typeof window!=="undefined"?window.expeditionWardrobe?.accessory():"none"){
  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.translate(-54,-58);
  ctx.fillStyle="#10202b50";ctx.beginPath();ctx.ellipse(54,90,34,6,0,0,Math.PI*2);ctx.fill();
  const g=ctx.createLinearGradient(20,10,85,90);g.addColorStop(0,"#cadfc3");g.addColorStop(1,"#789a83");
@@ -97,6 +97,9 @@ function expeditionPebble(ctx,x,y,scale,outfit){
  if(outfit==="safari"||outfit==="bush"||outfit==="ranger"){const c=outfit==="safari"?"#b88a52":outfit==="bush"?"#657d45":"#a34c3b";gameP(ctx,[[23,29],[29,9],[42,3],[64,3],[79,10],[85,29]],c);gameRect(ctx,6,25,96,10,c,5);gameRect(ctx,27,20,55,6,"#513729",2);ctx.strokeStyle="#4e493c";ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(24,58);ctx.lineTo(44,82);ctx.lineTo(66,82);ctx.lineTo(84,58);ctx.stroke();if(outfit==="safari"){gameRect(ctx,39,68,30,13,"#1d2c31",3);gameCircle(ctx,39,79,9,"#2e454b");gameCircle(ctx,69,79,9,"#2e454b");gameCircle(ctx,39,79,4,"#afd3db");gameCircle(ctx,69,79,4,"#afd3db")}else{gameRect(ctx,44,72,20,12,"#d9c793",3);gameCircle(ctx,54,78,4,"#845e3b")}}
  if(outfit==="japan"){gameP(ctx,[[10,28],[54,0],[98,28]],"#d7b476");gameRect(ctx,12,27,84,6,"#795d3e",3);ctx.strokeStyle="#a58550";ctx.lineWidth=1;for(let i=20;i<90;i+=13){ctx.beginPath();ctx.moveTo(54,2);ctx.lineTo(i,27);ctx.stroke()}gameRect(ctx,38,73,32,9,"#b74e55",3)}
  if(outfit==="andes"||outfit==="highland"){const c=outfit==="andes"?"#a54759":"#3c7568";gameCircle(ctx,54,3,6,"#d7b574");gameP(ctx,[[18,32],[23,12],[39,3],[69,3],[86,14],[91,32]],c);gameRect(ctx,16,25,77,9,"#ddbd84",3);for(let i=24;i<85;i+=12)gameP(ctx,[[i,26],[i+5,31],[i+10,26]],"#6c5250");gameRect(ctx,24,67,59,11,c,3);gameRect(ctx,63,74,12,17,c,3)}
+ if(accessory==="pin"){gameCircle(ctx,77,66,8,"#f7d17a");gameP(ctx,[[72,69],[77,61],[82,69]],"#6a502a")}
+ if(accessory==="pack"){gameRect(ctx,81,53,22,31,"#b27c42",7);gameRect(ctx,84,57,15,6,"#eed39b",3);gameRect(ctx,84,70,15,11,"#775036",3)}
+ if(accessory==="lantern"){gameRect(ctx,81,67,14,19,"#554e3a",4);gameRect(ctx,84,71,8,11,"#ffdd84",2);gameCircle(ctx,88,67,4,"#d1c391")}
  ctx.restore();
 }
 function gameLandscape(ctx,cfg,s){
@@ -147,17 +150,17 @@ const expeditionGames=(()=>{
  const outfitNames={alpine:"Alpine expedition beanie & scarf",ski:"Alpine ski cap & goggles",safari:"Safari hat & binoculars",ranger:"North American ranger hat & compass",japan:"Japanese straw hiking hat",andes:"Andean knit cap & scarf",highland:"Highland wool cap & scarf",bush:"Australian bush hat & compass"};
  function refresh(){
   const p=peaks[selected],c=expeditionCatalog[p.name];if(!c)return;
-  get("gameName").textContent=c.title;get("gameTeaser").textContent=c.subtitle;get("pebbleOutfit").textContent=outfitNames[c.outfit];
-  for(const id of ["pebbleAtlas","pebbleJourney","pebbleTerrain"]){const a=get(id),g=a.getContext("2d");if(g){g.clearRect(0,0,a.width,a.height);expeditionPebble(g,a.width/2,a.height*.55,id==="pebbleAtlas"?1.1:.83,c.outfit)}}
+  get("gameName").textContent=c.title;get("gameTeaser").textContent=c.subtitle;const outfit=window.expeditionWardrobe?.outfit(c.outfit)||c.outfit;get("pebbleOutfit").textContent=outfitNames[outfit];
+  for(const id of ["pebbleAtlas","pebbleJourney","pebbleTerrain"]){const a=get(id),g=a.getContext("2d");if(g){g.clearRect(0,0,a.width,a.height);expeditionPebble(g,a.width/2,a.height*.55,id==="pebbleAtlas"?1.1:.83,outfit)}}
   get("journeyGame").textContent="Play "+c.title;get("terrainGame").textContent="Play "+c.title;
  }
  function update(){get("gameStats").textContent=gameMetrics(state);get("gamePause").textContent=paused?"Resume":"Pause";get("gameResult").hidden=state.status==="playing"&&!paused;
   if(paused){get("gameResultTitle").textContent="Paused";get("gameResultText").textContent="Take a breather. Your expedition is waiting.";get("gameRetry").textContent="Resume"}
-  else if(state.status!=="playing"){get("gameResultTitle").textContent=state.status==="won"?"Challenge complete!":"Try the ridge again";get("gameResultText").textContent=state.status==="won"?"Pebble is cheering you on. Return to your expedition or play again.":"Every expedition takes practice. Give it another go.";get("gameRetry").textContent="Play again";}
+  else if(state.status!=="playing"){if(state.status==="won"&&!state.rewardReported){state.rewardReported=true;state.rewardEarned=window.expeditionRewardsUI?.win(peak.name)}get("gameResultTitle").textContent=state.status==="won"?"Challenge complete!":"Try the ridge again";get("gameResultText").textContent=state.status==="won"?(state.rewardEarned?"First victory! +50 XP and a field treasure. ":"")+"Pebble is cheering you on. Return to your expedition or play again.":"Every expedition takes practice. Give it another go.";get("gameRetry").textContent="Play again";}
  }
  function tick(t){if(view.hidden)return;const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!paused)gameTick(state,Math.max(0,dt));gameDraw(ctx,cfg,state);update();raf=requestAnimationFrame(tick);}
  function restart(){if(paused){paused=false}else state=gameState(cfg);state.keys.clear();last=performance.now();update();canvas.focus()}
- function open(){if(!ctx)return;peak=peaks[selected];cfg=expeditionCatalog[peak.name];if(!cfg)return;returnFocus=document.activeElement;state=gameState(cfg);paused=false;get("gameTitle").textContent=cfg.title;get("gameMountain").textContent=peak.title;get("gameHelp").textContent=cfg.help;view.hidden=false;document.body.style.overflow="hidden";
+ function open(){if(!ctx)return;peak=peaks[selected];cfg=expeditionCatalog[peak.name];if(!cfg)return;cfg={...cfg,outfit:window.expeditionWardrobe?.outfit(cfg.outfit)||cfg.outfit};returnFocus=document.activeElement;state=gameState(cfg);paused=false;get("gameTitle").textContent=cfg.title;get("gameMountain").textContent=peak.title;get("gameHelp").textContent=cfg.help;view.hidden=false;document.body.style.overflow="hidden";
   const mode=cfg.mode;get("gameDirections").hidden=!["collect","maze","ski","catch","dodge","balance"].includes(mode);get("gameUp").hidden=get("gameDown").hidden=!["collect","maze"].includes(mode);get("gameJump").hidden=mode!=="jump";get("gameNumbers").hidden=!["spot","sequence"].includes(mode);get("gameMemoryKeys").hidden=mode!=="memory";get("gamePause").disabled=false;update();canvas.focus();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
  }
  function close(){if(view.hidden)return;view.hidden=true;cancelAnimationFrame(raf);state?.keys.clear();document.body.style.overflow=(!get("journey").hidden||!get("terrainView").hidden)?"hidden":"";returnFocus?.focus()}
@@ -166,7 +169,7 @@ const expeditionGames=(()=>{
  function pause(){if(state?.status!=="playing")return;paused=!paused;state.keys.clear();update()}
  document.addEventListener("keydown",e=>{if(view.hidden)return;if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();close();return}const k=keyMap[e.key.toLowerCase()];if(k){e.preventDefault();e.stopImmediatePropagation();press(k)}else if(/^[1-4]$/.test(e.key)){e.preventDefault();if(!paused)gamePick(state,Number(e.key)-1)}else if(e.key.toLowerCase()==="p"){e.preventDefault();pause()}},true);
  document.addEventListener("keyup",e=>{if(state)state.keys.delete(keyMap[e.key.toLowerCase()])});window.addEventListener("blur",()=>{if(!view.hidden&&state?.status==="playing"){paused=true;state.keys.clear();update()}});
- for(const b of document.querySelectorAll("[data-game-key]")){const k=b.dataset.gameKey;b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(k)});for(const type of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(type,()=>state?.keys.delete(k));b.addEventListener("click",e=>{if(e.detail===0)press(k)})}
+ for(const b of document.querySelectorAll("[data-game-key]")){const k=b.dataset.gameKey;b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(k)});for(const type of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(type,()=>state?.keys.delete(k));b.addEventListener("click",e=>{if(e.detail===0){press(k);setTimeout(()=>state?.keys.delete(k),160)}})}
  for(const b of document.querySelectorAll("[data-game-pick]"))b.addEventListener("click",()=>{if(!paused)gamePick(state,Number(b.dataset.gamePick))});
  canvas.addEventListener("pointerdown",e=>{if(paused||state.status!=="playing")return;const r=canvas.getBoundingClientRect();if(cfg.mode==="jump")gameJump(state);else gameHit(state,(e.clientX-r.left)*800/r.width,(e.clientY-r.top)*440/r.height)});
  for(let i=0;i<12;i++){const b=document.createElement("button");b.textContent=String(i+1);b.setAttribute("aria-label","Reveal card "+(i+1));b.onclick=()=>{if(!paused)gamePick(state,i)};get("gameMemoryKeys").append(b)}
