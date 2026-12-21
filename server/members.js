@@ -46,7 +46,7 @@ local function view(m,a,slot)
   if a.role=="owner" then
     for key,acc in pairs(m.accounts) do accounts[key]={email=acc.email,role=acc.role,verified=acc.subject~=nil,invitationId=acc.invitationId,emailStatus=acc.emailStatus} end
   end
-  return cjson.encode({id=m.id,plan=m.plan,expiresAt=m.expiresAt,active=active(m),devices=m.devices,profileLimit=m.profileLimit,accountCount=count(m.accounts),accounts=accounts,profiles=m.profiles,selectedProfile=a.profile,role=a.role,email=a.email,serverNow=now})
+  return cjson.encode({id=m.id,plan=m.plan,expiresAt=m.expiresAt,active=active(m),devices=m.devices,profileLimit=m.profileLimit,accountCount=count(m.accounts),accounts=accounts,profiles=m.profiles,selectedProfile=a.profile,role=a.role,email=a.email,developerMaster=(a.role=="owner" and m.masterOwnerSubject==a.subject),serverNow=now})
 end
 local m,a,slot,id
 if op=="login" then
@@ -55,6 +55,7 @@ if op=="login" then
   else
     local invite=read("invite:"..input.emailKey)
     if invite then
+      if input.ownerMaster then return fail("The owner master pass cannot be claimed through an invitation.",403) end
       id=invite.id;slot=invite.slot;m=read("membership:"..id);if m then a=m.accounts[slot] end
       if not m or not a or a.subject or not active(m) or not input.emailAuthoritative then return fail("Invitation is no longer available.",403) end
       a.subject=input.subject;a.email=input.email
@@ -77,6 +78,10 @@ if op=="login" then
     local p=input.grant
     if count(m.accounts)>p.devices or count(m.profiles)>p.profiles then return fail("Existing accounts or profiles exceed the new plan limits.",409) end
     m.plan=p.id;m.expiresAt=p.expiresAt;m.devices=p.devices;m.profileLimit=p.profiles
+  end
+  if input.ownerMaster then
+    if a.role~="owner" or not input.grant or m.plan~="permanent" then return fail("Owner master pass unavailable.",403) end
+    m.masterOwnerSubject=input.subject
   end
   if a.session then redis.call("DEL",ns.."session:"..a.session) end
   a.session=input.session

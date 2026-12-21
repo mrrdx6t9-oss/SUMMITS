@@ -1,6 +1,7 @@
 import {randomUUID,createHash} from "node:crypto";
 import {cookieToken,getMember,makeMemberRedis,memberNamespace} from "../server/members.js";
 import {readSession,makeRedisStore,correctCode} from "../server/trials.js";
+import {ownerMasterMember} from "../server/premium-catalog.js";
 import {PebbleProviderError} from "../server/pebble-ai.js";
 import {expeditionModel} from "../server/expedition-ai.js";
 import {SEASONS,METRICS,TYPES,normalizeSettings,divisions,checkpoints,newState,cleanDay,conceptsFrom,validDate,addDays,today,iso,text,periodStats,awardFor,publicState,revise} from "../src/expedition/core.js";
@@ -25,7 +26,7 @@ export function createExpeditionHandler({env=process.env,store,trialStore,member
    const access=async(action)=>{const s=await quota({id:session,action,now:clock(),ip:(request.headers.get("x-vercel-forwarded-for")||"unknown").split(",")[0],grant:"",memberUntil});if(s.error||!s.active)throw problem(s.error||"Your access has expired.",s.status||403);return s};
    let usage=await access("status");
    const state=await db.read(id)||newState(date);
-   const reply=()=>json({state:publicState(state),quota:usage.requestsRemaining,profile:active?membership.profiles?.[membership.selectedProfile]?.name:null,serverDate:date});
+   const reply=()=>json({state:publicState(state),quota:usage.requestsRemaining,profile:active?membership.profiles?.[membership.selectedProfile]?.name:null,serverDate:date,...(ownerMasterMember(membership,env)?{developerPreviewAvailable:true}:{})});
    if(request.method==="GET")return reply();
    if(request.method!=="POST")throw problem("Method not allowed.",405);
    if(request.headers.get("origin")!==new URL(request.url).origin)throw problem("Invalid request origin.",403);
@@ -80,6 +81,7 @@ export function createExpeditionHandler({env=process.env,store,trialStore,member
    }else if(action==="theme"){
     const index=Number(b.index);if(!Number.isInteger(index)||index<0||index>3)throw problem("Invalid reward.");const key="reward-"+index;if(state.themes[key])return reply();
     if(b.method==="earned"){if(!awardFor(state,"season-"+index))throw problem("Reach and pass the seasonal gate first.",403)}
+    else if(b.method==="owner-master"){if(!ownerMasterMember(membership,env))throw problem("Owner master access required.",403)}
     else if(b.method==="code"){if(!await db.rate(id))throw problem("Too many attempts. Try again in a minute.",429);let codes;try{codes=JSON.parse(env.LEARNING_THEME_CODES||"{}")}catch{codes={}}if(!correctCode(b.code,codes?.[key]))throw problem("Reward code is invalid or not configured.",403)}
     else throw problem("Early purchase is not available in this preview.",403);
     state.themes[key]={method:b.method,claimedAt:now};state.settings.theme=key;

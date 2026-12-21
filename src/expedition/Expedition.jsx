@@ -2,6 +2,7 @@ import React,{useEffect,useMemo,useRef,useState} from "react";
 import {SEASONS,METRICS,ACTIVITIES,divisions,checkpoints,formatDate,today,addDays,blankDay,periodStats,streak,earnedBadges,awardFor,xpFor,defaultSettings} from "./core.js";
 import {MountainMap,Medal,ThemeArt,PebbleCompanion,Diagram} from "./Art.jsx";
 import "./expedition.css";
+import {completedPreview} from "./developer-preview.js";
 
 const NAV=[["trail","Expedition","compass"],["today","Today’s lesson","book"],["calendar","Calendar","calendar"],["assess","Assessments","flag"],["revision","Revision vault","repeat"],["analytics","Analytics","chart"],["medals","Trophy room","medal"],["rewards","Theme rewards","sparkle"],["notes","Notebook","note"],["settings","Journey settings","settings"],["downloads","Downloads","download"]];
 const fmt=n=>n===null||n===undefined?"—":n+"%";
@@ -13,7 +14,7 @@ function Glyph({name,size=20}){
 function dl(name,content,type="text/markdown;charset=utf-8"){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 const noteMarkdown=n=>"# "+n.title+"\n\n"+n.explanation+"\n\n## Objectives\n"+n.objectives.map(x=>"- "+x).join("\n")+"\n\n## Concepts\n"+n.concepts.map(x=>"- "+x).join("\n")+"\n\n## "+n.diagram.title+"\n"+n.diagram.steps.map((x,i)=>(i+1)+". "+x).join("\n")+"\n\n## Practice\n"+n.exercise+"\n\n## Recall\n"+n.recall+"\n\n— Pebble AI · SUMMITS";
 function useExpedition(identity,onQuota){
- const [state,setState]=useState(null),[serverDate,setDate]=useState(today),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const [state,setState]=useState(null),[serverDate,setDate]=useState(today),[busy,setBusy]=useState(false),[error,setError]=useState(""),[developerPreviewAvailable,setDeveloperPreviewAvailable]=useState(false);
  const live=useRef(true),pending=useRef(false),snap=useRef(null);
  const read=async(payload)=>{
   const r=await fetch("/api/expedition",{credentials:"same-origin",cache:"no-store",signal:AbortSignal.timeout(50000),...(payload?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}:{})});
@@ -21,12 +22,12 @@ function useExpedition(identity,onQuota){
  };
  const run=async(payload)=>{
   if(pending.current)return null;pending.current=true;setBusy(true);setError("");
-  try{const d=await read(payload?{...payload,version:snap.current?.version??0}:undefined);if(live.current){snap.current=d.state;setState(d.state);setDate(d.serverDate);onQuota?.(d.quota)}return d.state}
+  try{const d=await read(payload?{...payload,version:snap.current?.version??0}:undefined);if(live.current){snap.current=d.state;setState(d.state);setDate(d.serverDate);setDeveloperPreviewAvailable(d.developerPreviewAvailable===true);onQuota?.(d.quota)}return d.state}
   catch(e){if(live.current)setError(e.message);return null}
   finally{pending.current=false;if(live.current)setBusy(false)}
  };
  useEffect(()=>{live.current=true;run();return()=>{live.current=false}},[identity]);
- return {state,serverDate,busy,error,run,clearError:()=>setError("")}
+ return {state,serverDate,busy,error,run,developerPreviewAvailable,clearError:()=>setError("")}
 }
 function Card({children,className=""}){return <section className={"fs-card "+className}>{children}</section>}
 function Heading({eyebrow,title,description,action}){return <div className="fs-section-heading"><div>{eyebrow&&<div className="fs-kicker">{eyebrow}</div>}<h2>{title}</h2>{description&&<p>{description}</p>}</div>{action}</div>}
@@ -108,23 +109,52 @@ function Analytics({state,months,serverDate,run,busy}){
  <Card><h3>Season comparison</h3><ChartBars label="Season scores" data={SEASONS.map((s,i)=>{const ds=months.filter(m=>m.season===i);return {label:s.name.slice(0,3),value:periodStats(state,ds[0].start,ds.at(-1).end,serverDate).score}})}/><h4>Weak topics</h4>{topics.filter(t=>t.score<70).slice(0,5).map(t=><p key={t.name}>{t.name} · {t.score}%</p>)}{!topics.some(t=>t.score<70)&&<p>No weak-topic evidence yet. Complete assessments to identify gaps.</p>}</Card></div>
  <Card><div className="fs-card-title"><Glyph name="note"/><h3>Pebble learning reports</h3></div><div className="fs-actions"><button className="fs-secondary" disabled={busy||!valid} onClick={()=>run({action:"report",date:serverDate,period:"week"})}>Generate weekly report</button><button className="fs-secondary" disabled={busy||!valid} onClick={()=>run({action:"report",date:serverDate,period:"month"})}>Generate monthly report</button></div>{Object.values(state.reports).map(r=><div key={r.id} className="fs-report"><div className="fs-kicker">{r.period.toUpperCase()} · {formatDate(r.from)} – {formatDate(r.to)}</div><h4>{r.heading}</h4><p>{r.summary}</p><ul>{r.insights.map((v,i)=><li key={i}>{v}</li>)}</ul><h4>Next steps</h4><ul>{r.nextSteps.map((v,i)=><li key={i}>{v}</li>)}</ul></div>)}</Card></>
 }
-function Certificate({state,name,earned}){
- const annual=awardFor(state,"annual"),seasons=[0,1,2,3].every(i=>awardFor(state,"season-"+i));
- const allowed=!!annual&&seasons,ds=divisions(state.settings),score=periodStats(state,ds[0].start,ds.at(-1).end,ds.at(-1).end).score;
+function Certificate({state,name,earned,sample=false}){
+ const annual=awardFor(state,"annual"),gates=[0,1,2,3].map(i=>awardFor(state,"season-"+i)),allowed=!!annual&&gates.every(Boolean),ds=divisions(state.settings);
+ const score=periodStats(state,ds[0].start,ds.at(-1).end,ds.at(-1).end).score;
+ const milestones=checkpoints(state.settings).filter(c=>c.type==="season"||c.type==="annual");
+ const dateOptions={year:"numeric",month:"short",day:"numeric"};
+ const awarded=Object.values(state.assessments).filter(a=>a.checkpoint==="annual"&&a.result?.passed).sort((a,b)=>b.result.score-a.result.score)[0];
+ const issueDate=awarded&&Number.isFinite(awarded.result.submittedAt)?new Date(awarded.result.submittedAt).toISOString().slice(0,10):null;
+ const pages=Array.from({length:Math.ceil(earned.length/24)},(_,i)=>earned.slice(i*24,(i+1)*24));
  const print=()=>{window.print()};
- return <Card className="fs-cert-wrap"><Heading eyebrow="FINAL RECOGNITION" title="Certificate of mastery" description={allowed?"Your personal summit record is ready to print.":"Complete every seasonal gate and pass the final summit assessment to earn your certificate."} action={<button className="fs-primary" disabled={!allowed} onClick={print}>Print / Save PDF</button>}/>
- <div className="fs-certificate" data-locked={!allowed}><div className="fs-cert-inner"><img src="/mark.svg" alt="" width="60"/><div className="fs-kicker">SUMMITS • FOUR SEASONS</div><h3>Certificate of Mastery</h3><p>Presented to</p><h4>{name}</h4><div className="fs-cert-rule"/><p>For demonstrating understanding, application and long-term retention in <b>{state.settings.subject}</b> throughout the mountain expedition.</p><div className="fs-cert-bottom"><div><b>{allowed?fmt(score):"Award pending"}</b><small>{formatDate(ds[0].start,{year:"numeric",month:"short",day:"numeric"})} – {formatDate(ds.at(-1).end,{year:"numeric",month:"short",day:"numeric"})}</small><small>SUMMITS learning achievement · not an academic accreditation</small></div><div className="fs-cert-badges">{earned.map(c=><Medal key={c.id} checkpoint={c} grade={c.grade}/>)}<small>{earned.length} earned badges · full collection in annex</small></div></div>{!allowed&&<div className="fs-cert-watermark">PREVIEW · NOT AWARDED</div>}</div></div>{allowed&&<div className="fs-cert-annex"><h3>Complete badge collection</h3><div className="fs-medals-grid">{earned.map(c=><div key={c.id}><Medal checkpoint={c} grade={c.grade}/><small>{c.name}</small></div>)}</div></div>}</Card>
+ return <Card className="fs-cert-wrap">
+  <style media="print">{'@page { size: A4 landscape; margin: 8mm; }'}</style>
+  <Heading eyebrow="FINAL RECOGNITION" title="Certificate of mastery" description={sample?"A fictional completed award for design review — not an earned certificate.":allowed?"Your personal summit record is ready to print.":"Complete every seasonal gate and pass the final summit assessment to earn your certificate."} action={<button className="fs-primary" disabled={!allowed} onClick={print}>{sample?"Print sample / Save PDF":"Print / Save PDF"}</button>}/>
+  <article className="fs-certificate" data-locked={!allowed} data-sample={sample} aria-label={sample?"Sample certificate of mastery":"Certificate of mastery"}>
+   <div className="fs-cert-inner">
+    <div className="fs-cert-brand"><span className="fs-cert-logo"><img src="/mark.svg" alt="" width="46" height="34"/></span><div><strong>SUMMITS</strong><small>FOUR SEASONS · LEARNING</small></div></div>
+    <div className="fs-cert-title"><span className="fs-cert-eyebrow">{sample?"SAMPLE · NOT AN AWARDED CERTIFICATE":allowed?"LEARNING ACHIEVEMENT":"CERTIFICATE PREVIEW · NOT AWARDED"}</span><h3>Certificate of Mastery</h3></div>
+    <div className="fs-cert-recipient"><p>Presented to</p><h4>{name}</h4><div className="fs-cert-rule"/><p>For completing the Four Seasons mountain expedition and demonstrating mastery in</p><strong>{state.settings.subject}</strong></div>
+    <div className="fs-cert-milestones" aria-label="Seasonal and summit awards">{milestones.map(c=><div key={c.id}><Medal checkpoint={c} grade={awardFor(state,c.id)?.grade||"locked"}/><small>{c.type==="annual"?"Summit":SEASONS[c.season].name}</small></div>)}</div>
+    <div className="fs-cert-details">
+     <div><span>OVERALL MASTERY</span><b>{allowed?fmt(score):"Pending"}</b></div>
+     <div><span>FINAL ASSESSMENT</span><b>{allowed?cap(annual.grade)+" · "+fmt(annual.score):"Not awarded"}</b></div>
+     <div><span>MEDALS EARNED</span><b>{earned.length} / {checkpoints(state.settings).length}</b></div>
+    </div>
+    <div className="fs-cert-bottom"><div><b>Expedition period</b><small>{formatDate(ds[0].start,dateOptions)} – {formatDate(ds.at(-1).end,dateOptions)}</small></div><div className="fs-cert-issuer"><b>SUMMITS Learning</b><small>{sample?"Demonstration only":allowed&&issueDate?"Completed "+formatDate(issueDate,dateOptions):"Award pending"}</small></div></div>
+    <small className="fs-cert-disclaimer">{sample?"SAMPLE — fictional progress. Not valid as proof of learning.":"Learning achievement · not an academic accreditation."}</small>
+    {(!allowed||sample)&&<div className="fs-cert-watermark" aria-hidden="true">{sample?"SAMPLE":"PREVIEW"}</div>}
+   </div>
+  </article>
+  {allowed&&<div className="fs-cert-annex" aria-label="Complete badge collection">{pages.map((badges,i)=><section className="fs-cert-annex-page" key={i}>
+   <div className="fs-annex-header"><div className="fs-cert-brand"><span className="fs-cert-logo"><img src="/mark.svg" alt="" width="38" height="28"/></span><div><strong>SUMMITS</strong><small>FOUR SEASONS · LEARNING</small></div></div><small>{sample?"SAMPLE · NOT VALID · ":""}ANNEX {i+1} / {pages.length}</small></div>
+   <h3>Complete badge collection</h3><p>{name} · {badges.length} of {earned.length} total medals on this page</p>
+   <div className="fs-annex-grid">{badges.map(c=><div key={c.id}><Medal checkpoint={c} grade={c.grade}/><b>{c.name}</b><small>{cap(c.grade)} · {fmt(c.score)}</small></div>)}</div>
+   <small className="fs-annex-foot">{sample?"SAMPLE — fictional medal collection. Not an awarded record.":"Companion record to the SUMMITS Certificate of Mastery."}</small>
+  </section>)}</div>}
+ </Card>
 }
-function Trophy({state,name}){
+function Trophy({state,name,sample=false}){
  const [filter,setFilter]=useState("season"),earned=earnedBadges(state),all=checkpoints(state.settings),badges=all.filter(b=>filter==="all"||b.type===filter);
  return <><Heading eyebrow="YOUR TROPHIES" title="Honours of the ascent." description="A consistent medal silhouette, unique milestone engravings, and increasing ornamentation for each grade."/>
  <div className="fs-medal-ladder">{["bronze","silver","gold","platinum"].map(g=><Card key={g}><Medal grade={g} checkpoint={{id:"annual",type:"annual",season:3}}/><strong>{cap(g)}</strong><small>{({bronze:"Pass threshold",silver:"75%+",gold:"85%+",platinum:"95%+"})[g]}</small></Card>)}</div>
- <Card><div className="fs-actions fs-between"><h3>{earned.length} / {all.length} badges earned</h3><div className="fs-segment">{["all","week","month","season","annual"].map(k=><button key={k} className={filter===k?"active":""} onClick={()=>setFilter(k)}>{cap(k)}</button>)}</div></div><div className="fs-medals-grid">{badges.map(c=>{const a=awardFor(state,c.id);return <div className={"fs-medal-tile "+(a?"earned":"")} key={c.id}><Medal grade={a?.grade||"locked"} checkpoint={c}/><b>{c.name}</b><small>{a?cap(a.grade)+" · "+a.score+"%":"Locked · "+formatDate(c.date)}</small></div>})}</div></Card><Certificate state={state} name={name} earned={earned}/></>
+ <Card><div className="fs-actions fs-between"><h3>{earned.length} / {all.length} badges earned</h3><div className="fs-segment">{["all","week","month","season","annual"].map(k=><button key={k} className={filter===k?"active":""} onClick={()=>setFilter(k)}>{cap(k)}</button>)}</div></div><div className="fs-medals-grid">{badges.map(c=>{const a=awardFor(state,c.id);return <div className={"fs-medal-tile "+(a?"earned":"")} key={c.id}><Medal grade={a?.grade||"locked"} checkpoint={c}/><b>{c.name}</b><small>{a?cap(a.grade)+" · "+a.score+"%":"Locked · "+formatDate(c.date)}</small></div>})}</div></Card><Certificate state={state} name={name} earned={earned} sample={sample}/></>
 }
-function Rewards({state,run,busy,initial}){
+function Rewards({state,run,busy,initial,ownerAccess=false}){
  const [chosen,setChosen]=useState(initial??null),[choice,setChoice]=useState("wait"),[code,setCode]=useState("");
- return <><Heading eyebrow="EXPEDITION REWARDS" title="Make the mountain yours." description="Pass each seasonal gate to claim its theme. Early theme unlocks never confer XP, medals or mastery."/>
- <div className="fs-reward-grid">{SEASONS.map((s,i)=>{const own=state.themes["reward-"+i],earned=awardFor(state,"season-"+i);return <Card className="fs-reward-card" key={s.name}><ThemeArt index={i}/><div className="fs-reward-copy"><Status>{own?"Unlocked":earned?"Ready to claim":"Locked"}</Status><h3>{s.reward}</h3><p>{s.gate} · Early unlock {"$"}{s.price.toFixed(2)}</p><button className={own||earned?"fs-primary":"fs-secondary"} disabled={busy} onClick={()=>own?run({action:"settings",settings:{...state.settings,theme:"reward-"+i}}):earned?run({action:"theme",index:i,method:"earned"}):(setChosen(i),setChoice("wait"),setCode(""))}>{own?state.settings.theme==="reward-"+i?"Applied":"Apply theme":earned?"Claim free":"View reward"}</button></div></Card>})}</div>
+ return <><Heading eyebrow="EXPEDITION REWARDS" title="Make the mountain yours." description={ownerAccess?"Your owner pass includes early access to every theme. Themes never confer XP, medals or mastery.":"Pass each seasonal gate to claim its theme. Early theme unlocks never confer XP, medals or mastery."}/>
+ <div className="fs-reward-grid">{SEASONS.map((s,i)=>{const own=state.themes["reward-"+i],earned=awardFor(state,"season-"+i);return <Card className="fs-reward-card" key={s.name}><ThemeArt index={i}/><div className="fs-reward-copy"><Status>{own?"Unlocked":earned?"Ready to claim":ownerAccess?"Owner access":"Locked"}</Status><h3>{s.reward}</h3><p>{s.gate} · Early unlock {"$"}{s.price.toFixed(2)}</p><button className={own||earned||ownerAccess?"fs-primary":"fs-secondary"} disabled={busy} onClick={()=>own?run({action:"settings",settings:{...state.settings,theme:"reward-"+i}}):earned?run({action:"theme",index:i,method:"earned"}):ownerAccess?run({action:"theme",index:i,method:"owner-master"}):(setChosen(i),setChoice("wait"),setCode(""))}>{own?state.settings.theme==="reward-"+i?"Applied":"Apply theme":earned?"Claim free":ownerAccess?"Unlock and apply":"View reward"}</button></div></Card>})}</div>
  {chosen!==null&&<Card className="fs-reward-options"><div className="fs-between fs-actions"><h3>{SEASONS[chosen].reward}</h3><button className="fs-secondary" onClick={()=>setChosen(null)}>Close</button></div><ThemeArt index={chosen}/><label><input type="radio" name="reward-choice" checked={choice==="wait"} onChange={()=>setChoice("wait")}/> Wait and earn free at the {SEASONS[chosen].gate}</label><label><input type="radio" name="reward-choice" checked={choice==="purchase"} onChange={()=>setChoice("purchase")}/> Early purchase · {"$"}{SEASONS[chosen].price.toFixed(2)}</label><label><input type="radio" name="reward-choice" checked={choice==="code"} onChange={()=>setChoice("code")}/> Redeem a reward code</label>
  {choice==="purchase"?<p className="fs-notice">Preview only: no payment provider is enabled. No money will be collected and no theme will be unlocked.</p>:choice==="code"?<form className="fs-form" onSubmit={async e=>{e.preventDefault();if(await run({action:"theme",index:chosen,method:"code",code})){setChosen(null);setCode("")}}}><label>Reward code<input type="password" maxLength={100} required value={code} onChange={e=>setCode(e.target.value)}/></label><button className="fs-primary" disabled={busy}>Redeem code</button></form>:<button className="fs-primary" onClick={()=>setChosen(null)}>Keep climbing</button>}</Card>}
  {state.settings.theme!=="seasonal"&&<button className="fs-secondary" onClick={()=>run({action:"settings",settings:{...state.settings,theme:"seasonal"}})}>Restore seasonal theme</button>}</>
@@ -140,8 +170,22 @@ function Settings({state,run,busy,member,onManage}){
 }
 export default function Expedition({member,profileName,quota,onQuota,onManage,legacy}){
  const identity=member?.id+":"+member?.selectedProfile;
- const {state,serverDate,busy,error,run,clearError}=useExpedition(identity,onQuota);
+ const live=useExpedition(identity,onQuota);
+ const [preview,setPreview]=useState(null),[previewNotice,setPreviewNotice]=useState("");
+ const sample=Boolean(live.developerPreviewAvailable&&member?.developerMaster&&member.active&&member.role==="owner"&&preview);
+ const state=sample?preview.state:live.state,serverDate=sample?preview.serverDate:live.serverDate,busy=sample?false:live.busy,error=sample?previewNotice:live.error;
+ const clearError=()=>sample?setPreviewNotice(""):live.clearError();
+ const run=async(payload)=>{
+   if(!sample)return live.run(payload);
+   // Only purely local theme selection may change the sample. No fake data is saved.
+   if(payload?.action==="settings"&&payload.settings?.theme!==preview.state.settings.theme&&["seasonal",...SEASONS.map((_,i)=>"reward-"+i)].includes(payload.settings?.theme)&&Object.keys(preview.state.settings).filter(key=>key!=="theme").every(key=>payload.settings[key]===preview.state.settings[key])){
+     const next={...preview.state,settings:{...preview.state.settings,theme:payload.settings.theme}};
+     setPreview({...preview,state:next});return next;
+   }
+   setPreviewNotice("Sample preview is read-only. Exit preview to change your real learning records.");return null;
+ };
  const [tab,setTab]=useState("trail"),[index,setIndex]=useState(0),[selectedDate,setSelectedDate]=useState(null),[context,setContext]=useState(null),[reward,setReward]=useState(null);
+ useEffect(()=>{if(!live.developerPreviewAvailable||!member?.developerMaster||!member.active||member.role!=="owner")setPreview(null)},[live.developerPreviewAvailable,member?.developerMaster,member?.active,member?.role,identity]);
  const [mobileMore,setMobileMore]=useState(false);
  const scroll=useRef(null);const open=(name)=>{setMobileMore(false);setTab(name);scroll.current?.scrollTo(0,0);clearError()};
  const assess=ctx=>{setContext(ctx);open("assess")};
@@ -153,11 +197,14 @@ export default function Expedition({member,profileName,quota,onQuota,onManage,le
  const name=state.settings.learnerName||profileName||"Explorer",xp=xpFor(state),weak=Object.values(state.revisions).filter(r=>r.lastScore!==null&&r.lastScore<70),todayRec=state.days[serverDate];
  const goDay=d=>{setSelectedDate(d);open("today")};
  const openReward=i=>{setReward(i);open("rewards")};
+ const togglePreview=()=>{if(sample){setPreview(null);setPreviewNotice("");}else if(live.developerPreviewAvailable){setPreview(completedPreview(live.serverDate));setPreviewNotice("");}setTab("trail");setContext(null);setReward(null);scroll.current?.scrollTo(0,0)};
+
  return <div className="fs-workspace" style={{"--fs-accent":accent}} data-fs-theme={theme} data-lenis-prevent>
- <aside className="fs-sidebar"><div className="fs-brand"><img src="/mark.svg" alt="" width="34" height="28"/><div><b>FOUR SEASONS</b><small>SUMMITS LEARNING</small></div></div><div className="fs-profile"><div className="fs-avatar"><PebbleCompanion color={accent} size={40}/></div><div><strong>{name}</strong><small>{member?"Premium expedition":"Guest expedition"}</small></div></div><nav className="fs-nav" aria-label="Learning workspace">{NAV.map(([key,label,ico],i)=><React.Fragment key={key}>{[0,5,8].includes(i)&&<small className="fs-nav-heading">{i===0?"EXPEDITION":i===5?"ACHIEVEMENTS":"PERSONAL"}</small>}<button aria-current={tab===key?"page":undefined} className={tab===key?"active":""} onClick={()=>open(key)}><Glyph name={ico}/><span>{label}</span>{key==="revision"&&due.length>0&&<b>{due.length}</b>}</button></React.Fragment>)}</nav><div className="fs-side-bottom"><div className="fs-kicker">ASCENT LEVEL</div><strong>{xp.toLocaleString()} XP</strong><div className="fs-bar"><i style={{width:xp%500/5+"%"}}/></div><small>Level {1+Math.floor(xp/500)} · earned through assessments</small>{legacy&&<button className="fs-secondary" onClick={legacy}>Classic atlas practice</button>}</div></aside>
+ <aside className="fs-sidebar"><div className="fs-brand"><img src="/mark.svg" alt="" width="34" height="28"/><div><b>FOUR SEASONS</b><small>SUMMITS LEARNING</small></div></div><div className="fs-profile"><div className="fs-avatar"><PebbleCompanion color={accent} size={40}/></div><div><strong>{name}</strong><small>{sample?"Developer preview · sample":member?"Premium expedition":"Guest expedition"}</small></div></div><nav className="fs-nav" aria-label="Learning workspace">{NAV.map(([key,label,ico],i)=><React.Fragment key={key}>{[0,5,8].includes(i)&&<small className="fs-nav-heading">{i===0?"EXPEDITION":i===5?"ACHIEVEMENTS":"PERSONAL"}</small>}<button aria-current={tab===key?"page":undefined} className={tab===key?"active":""} onClick={()=>open(key)}><Glyph name={ico}/><span>{label}</span>{key==="revision"&&due.length>0&&<b>{due.length}</b>}</button></React.Fragment>)}</nav><div className="fs-side-bottom"><div className="fs-kicker">ASCENT LEVEL</div><strong>{xp.toLocaleString()} XP</strong><div className="fs-bar"><i style={{width:xp%500/5+"%"}}/></div><small>Level {1+Math.floor(xp/500)} · earned through assessments</small>{legacy&&<button className="fs-secondary" onClick={legacy}>Classic atlas practice</button>}</div></aside>
  <main className="fs-main" ref={scroll}>
- <div className="fs-topbar"><div><span className="fs-top-label">YOUR EXPEDITION</span><strong>{state.settings.subject}</strong></div><div className="fs-top-metrics"><span><Glyph name="sparkle" size={16}/> {xp} XP</span><span>◉ {streak(state,serverDate)} day streak</span><span><Glyph name="medal" size={16}/> {badges.length} medals</span></div></div>
+ <div className="fs-topbar"><div><span className="fs-top-label">{sample?"SAMPLE EXPEDITION":"YOUR EXPEDITION"}</span><strong>{state.settings.subject}</strong></div><div className="fs-top-metrics"><span><Glyph name="sparkle" size={16}/> {xp} XP</span><span>◉ {streak(state,serverDate)} day streak</span><span><Glyph name="medal" size={16}/> {badges.length} medals</span></div></div>
  <div className="fs-content">
+ {live.developerPreviewAvailable&&member?.developerMaster&&member.active&&member.role==="owner"&&<div className={"fs-developer-preview "+(sample?"active":"")}><div><b>{sample?"COMPLETED DEVELOPER PREVIEW · SAMPLE DATA":"Owner tools"}</b><small>{sample?"Fictional progress, rewards and certificate. Your real journey is unchanged.":"Inspect a completed expedition without changing your actual progress."}</small></div><button className="fs-secondary" onClick={togglePreview}>{sample?"Exit completed preview":"Open completed preview"}</button></div>}
  {error&&<div className="fs-error" role="alert"><span>{error}</span><button onClick={()=>run()} disabled={busy}>Refresh</button><button aria-label="Dismiss error" onClick={clearError}>×</button></div>}{busy&&<div role="status" className="fs-busy"><span/> Pebble is working…</div>}
  {tab==="trail"&&<>
  <div className="fs-welcome"><div><div className="fs-kicker">{formatDate(serverDate,{weekday:"long",month:"long",day:"numeric"})} · {season.name.toUpperCase()}</div><h1>Every ascent <em>starts here.</em></h1><p>Welcome, {name}. Every question is a step toward the summit.</p></div><button className="fs-primary" onClick={()=>goDay(serverDate>=all[0].start&&serverDate<=all.at(-1).end?serverDate:all[0].start)}>Continue learning <Glyph name="arrow"/></button></div>
@@ -174,8 +221,8 @@ export default function Expedition({member,profileName,quota,onQuota,onManage,le
  {tab==="assess"&&<Assessments state={state} serverDate={serverDate} months={all} selected={selected} run={run} busy={busy} context={context} setContext={setContext}/>}
  {tab==="revision"&&<Revision state={state} serverDate={serverDate} onAssessment={assess}/>}
  {tab==="analytics"&&<Analytics state={state} months={all} serverDate={serverDate} run={run} busy={busy}/>}
- {tab==="medals"&&<Trophy state={state} name={name}/>}
- {tab==="rewards"&&<Rewards state={state} run={run} busy={busy} initial={reward}/>}
+ {tab==="medals"&&<Trophy key={sample?"sample":"real"} state={state} name={name} sample={sample}/>}
+ {tab==="rewards"&&<Rewards state={state} run={run} busy={busy} initial={reward} ownerAccess={!sample&&live.developerPreviewAvailable&&member?.developerMaster===true}/>}
  {tab==="notes"&&<Notebook state={state}/>}
  {tab==="downloads"&&<><Heading eyebrow="YOUR FIELD KIT" title="Take FOUR SEASONS anywhere" description="Free downloads. Your existing membership still applies to online lessons and assessments."/><Card className="fs-download-card"><img src="/app-icons/icon-192.png" alt="" width="96" height="96"/><div><h3>Android, Windows & installable web app</h3><p>Open the download centre or use the free offline notebook. Offline drafts never count as mastery.</p><div className="fs-actions"><a className="fs-primary" href="/downloads.html" target="_blank" rel="noreferrer">Download centre ↗</a><a className="fs-secondary" href="/offline.html" target="_blank" rel="noreferrer">Offline journal ↗</a></div></div></Card></>}
  {tab==="settings"&&<Settings state={state} run={run} busy={busy} member={member} onManage={onManage}/>}

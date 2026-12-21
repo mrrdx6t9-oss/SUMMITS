@@ -1,6 +1,6 @@
 import {authCookie,cookieToken,oauthCookieName,memberCookieName,SESSION_TTL,hash,loginInput,validEmail,cleanName,makeMemberStore,getMember} from "../server/members.js";
 import {googleConfig,googleStart,googleFinish} from "../server/google-oauth.js";
-import {plansFor,discountFor} from "../server/premium-catalog.js";
+import {plansFor,discountFor,ownerMasterMatch,ownerMasterIdentity} from "../server/premium-catalog.js";
 import {makeQuoteLimiter} from "./premium.js";
 import {sendInvitationEmails} from "../server/invite-email.js";
 import {randomUUID} from "node:crypto";
@@ -27,7 +27,9 @@ export function createMemberHandler({env=process.env,store,oauthFinish=googleFin
         const pending=await db.takeOAuth(state);
         if(!pending)return bounce(request,"failed");
         const identity=await oauthFinish(config,pending,code,fetcher);
+        if(pending.ownerMaster&&!ownerMasterIdentity(identity,env))return bounce(request,"no-membership");
         const {token,input}=loginInput(identity,pending.grant);
+        if(pending.ownerMaster)input.ownerMaster=true;
         const result=await db.transition("login",input,clock());
         if(result.error)return bounce(request,"no-membership");
         return bounce(request,"signed-in",authCookie(memberCookieName,token,SESSION_TTL,request));
@@ -45,14 +47,15 @@ export function createMemberHandler({env=process.env,store,oauthFinish=googleFin
         if(!config)return json({error:"Google sign-in is not configured on this preview URL."},503);
         const limit=limiter||makeQuoteLimiter(env,fetcher);
         if(!limit||!await limit(request))return json({error:"Sign-in unavailable. Try again later."},429);
-        let grant;
+        let grant,ownerMaster=false;
         if(body.code!==undefined&&body.code!==""){
           if(discountFor(body.code,env)!==100)return json({error:"A verified purchase or master code is required."},403);
+          ownerMaster=ownerMasterMatch(body.code,env);
           const p=plansFor(env).find(p=>p.id==="permanent");
           grant={id:p.id,expiresAt:0,devices:p.devices,profiles:p.profiles};
         }
         const start=googleStart(config);
-        if(!await db.saveOAuth(start.state,{nonce:start.nonce,verifier:start.verifier,grant}))return json({error:"Sign-in unavailable."},503);
+        if(!await db.saveOAuth(start.state,{nonce:start.nonce,verifier:start.verifier,grant,...(ownerMaster?{ownerMaster:true}:{})}))return json({error:"Sign-in unavailable."},503);
         return json({url:start.url},200,authCookie(oauthCookieName,start.state,600,request));
       }
       const token=cookieToken(request);

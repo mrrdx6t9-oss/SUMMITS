@@ -1,7 +1,7 @@
 // Catalog and quote endpoint. No payment capture, account creation or entitlement
 // mutation is permitted until the verified gateway and authentication flow exists.
 import { createHash } from "node:crypto";
-import { plansFor, discountFor, quotePlans } from "../server/premium-catalog.js";
+import { plansFor, discountFor, quotePlans, ownerMasterMatch } from "../server/premium-catalog.js";
 import { createTestQr } from "../server/premium-test-qr.js";
 
 function json(body,status=200){
@@ -44,7 +44,7 @@ export function createPremiumHandler({env=process.env,limiter,fetcher=fetch}={})
       if(isQr&&(typeof input.planId!=="string"||!plans.some(p=>p.id===input.planId&&p.id!=="free")))return json({error:"Select a paid plan."},400);
       if(typeof input.code!=="string"||input.code.length>100||(!isQr&&!input.code.trim()))return json({error:"Enter a valid discount code."},400);
       const hasCode=Boolean(input.code.trim());
-      if(hasCode&&!env.PREMIUM_DISCOUNT_CODES)return json({error:"Discount codes are not configured yet."},503);
+      if(hasCode&&!env.PREMIUM_DISCOUNT_CODES&&!env.SUMMITS_MASTER_CODE)return json({error:"Discount codes are not configured yet."},503);
       const limit=limiter||makeQuoteLimiter(env,fetcher);
       if(!limit)return json({error:"Discount service is unavailable."},503);
       if(!await limit(request))return json({error:"Too many attempts. Try again in a minute."},429);
@@ -57,7 +57,7 @@ export function createPremiumHandler({env=process.env,limiter,fetcher=fetch}={})
         if(plan.quotedPaise<=0)return json({error:"No QR is required for a zero-price pass."},400);
         return json(createTestQr(plan));
       }
-      return json({currency:"USD",plans:quoted,discountPercent:discount,selectedPlan:discount===100?"permanent":null,capabilities});
+      return json({currency:"USD",plans:quoted,discountPercent:discount,selectedPlan:discount===100?"permanent":null,...(discount===100&&ownerMasterMatch(input.code,env)?{ownerMaster:true}:{}),capabilities});
     }catch{return json({error:"Premium service is unavailable. Try again later."},503)}
   };
 }

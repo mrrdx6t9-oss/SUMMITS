@@ -36,8 +36,28 @@ export function plansFor(env={}) {
 }
 
 const digest=value=>createHash("sha256").update(value).digest();
+// Owner-only master code is a separate server-side secret, never a catalog entry.
+export function ownerMasterEmail(env={}) {
+  const email=(env.SUMMITS_MASTER_OWNER_EMAIL||"").trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&email.length<=254?email:null;
+}
+export function ownerMasterMatch(candidate,env={}) {
+  const secret=env.SUMMITS_MASTER_CODE;
+  if(typeof candidate!=="string"||candidate.length>100||typeof secret!=="string"||!secret.trim())return false;
+  return timingSafeEqual(digest(candidate.trim().toUpperCase()),digest(secret.trim().toUpperCase()));
+}
+export function ownerMasterIdentity(identity,env={}) {
+  const email=ownerMasterEmail(env);
+  return Boolean(env.SUMMITS_MASTER_CODE?.trim()&&email&&identity?.emailAuthoritative===true&&identity.email?.trim().toLowerCase()===email);
+}
+export function ownerMasterMember(member,env={}) {
+  const email=ownerMasterEmail(env);
+  return Boolean(env.SUMMITS_MASTER_CODE?.trim()&&email&&member?.active===true&&member.plan==="permanent"&&member.role==="owner"&&member.developerMaster===true&&member.email?.trim().toLowerCase()===email);
+}
+
 export function discountFor(candidate,env={}) {
   if(typeof candidate!=="string"||!candidate.trim()||candidate.length>100)return null;
+  if(ownerMasterMatch(candidate,env))return ownerMasterEmail(env)?100:null;
   const codes=parseObject(env.PREMIUM_DISCOUNT_CODES);
   const supplied=digest(candidate.trim().toUpperCase());
   let discount=null;
