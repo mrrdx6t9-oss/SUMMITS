@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:label="Four Seasons Preview" android:icon="@drawable/ic_expedition">
+    <activity android:name=".MainActivity" android:exported="false"/>
+    <activity android:name=".AcademyActivity" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+  </application>
+</manifest>

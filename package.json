@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node tools/inline.mjs",
+    "build": "vite build && node tools/inline.mjs && node tools/build-academy.mjs",
     "preview": "vite preview",
-    "test": "node tools/verify.mjs && node tools/test-pebble.mjs"
+    "test": "node tools/verify.mjs && node tools/test-pebble.mjs && node tools/test-premium.mjs && node tools/test-members.mjs && node tools/test-expedition.mjs && node tools/test-tour.mjs && node tools/test-terrain.mjs && node tools/test-games.mjs && node tools/test-rewards.mjs && node tools/test-contact.mjs && node tools/test-owner-master.mjs"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "5.3.1",
@@ -21,3 +21,4 @@
     "vite": "7.3.8"
   }
 }
+

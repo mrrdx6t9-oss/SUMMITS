@@ -1,4 +1,5 @@
 import { SeasonDial, Plate, FieldGallery } from "./Seasons";
+import { AboutContact } from "./AboutContact";
 import { CoffeePortrait } from "./CoffeePortrait";
 import React, { useState, useRef, useLayoutEffect } from "react";
 import { animateStory } from "./motion";
@@ -323,7 +324,7 @@ function Biodiversity({ reduced }) {
     </>
   );
 }
-function About({ reduced }) {
+function About({ reduced,member,onPremium }) {
   const [coffeeOpen, setCoffeeOpen] = useState(false);
   return (
     <>
@@ -361,11 +362,12 @@ function About({ reduced }) {
         </div>
       )}
       </section>
+      <AboutContact member={member} onPremium={onPremium} />
       <FieldGallery group="landscape" />
     </>
   );
 }
-export function Story({ page, reduced, scrollTo, climate }) {
+export function Story({ page, reduced, scrollTo, climate,member,onPremium }) {
   const [first, second, label, img] = titles[page];
   const main = useRef();
   useLayoutEffect(() => {
@@ -397,7 +399,7 @@ export function Story({ page, reduced, scrollTo, climate }) {
         ) : page === 2 ? (
           <Biodiversity reduced={reduced} />
         ) : (
-          <About reduced={reduced} />
+          <About reduced={reduced} member={member} onPremium={onPremium} />
         )}
       </div>
     </>

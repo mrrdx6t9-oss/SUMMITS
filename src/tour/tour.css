@@ -1,0 +1,13 @@
+dialog.pebble-panel.pebble-tour-panel {
+  inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;
+  margin:0!important;border:0;border-radius:0;background:#080f17;color:#eef0eb;color-scheme:dark;
+}
+dialog.pebble-panel.pebble-tour-panel .pebble-panel-top {
+  background:#0a131d;color:#eef0eb;border-bottom:1px solid #283747;padding:8px 20px;
+}
+dialog.pebble-panel.pebble-tour-panel .pebble-panel-name h2 {font-size:16px}
+dialog.pebble-panel.pebble-tour-panel .pebble-panel-name p,
+dialog.pebble-panel.pebble-tour-panel .pebble-countdown {color:#a1b3c0}
+dialog.pebble-panel.pebble-tour-panel .pebble-panel-name .pebble-art {width:36px;height:36px}
+.summits-tour-frame {display:block;flex:1 1 0;min-height:0;width:100%;border:0;background:#080f17}
+@media(max-width:680px){dialog.pebble-panel.pebble-tour-panel .pebble-panel-top{padding:6px 12px}}

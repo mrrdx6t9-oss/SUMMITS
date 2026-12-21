@@ -23,7 +23,7 @@ try {
    const button=page.getByRole("button",{name:label,exact:true});
    if(!await button.isVisible())await page.getByRole("button",{name:"Navigation menu"}).click();
    await button.click();
-   await page.locator("dialog.pebble-panel").waitFor();
+   await page.locator(["Learning","Tour"].includes(label)?"dialog.premium-gateway":"dialog.pebble-panel").waitFor();
   };
   // Original chapters and 10 mountain profiles.
   for(let i=0;i<10;i++){
@@ -72,6 +72,34 @@ try {
   await page.getByRole("button",{name:"Close Pebble panel"}).click();
   assert.equal((await (await page.request.get(url+"api/pebble")).json()).expiresAt,trial.expiresAt);
   await openNav("Learning");
+  await page.getByRole("heading",{name:"Explore Premium."}).waitFor();
+  await page.getByRole("group",{name:"Premium plans"}).waitFor();
+  assert.equal(await page.locator(".premium-plan").count(),6);
+  const beforePremium=await (await page.request.get(url+"api/pebble")).json();
+  await page.getByLabel("Special expedition code").fill("TEST-QUARTER");
+  await page.getByRole("button",{name:"Apply",exact:true}).click();
+  await page.getByText("25% discount applied.",{exact:false}).waitFor();
+  await page.getByRole("button",{name:"Generate test QR",exact:true}).click();
+  await page.getByRole("img",{name:"Scannable test QR, no real payment"}).waitFor();
+  assert.ok((await page.locator(".premium-qr-copy").innerText()).includes("₹33.75"));
+  assert.ok((await page.locator(".premium-qr-copy").innerText()).includes("NO REAL PAYMENT"));
+  const qrCanvas=page.locator(".premium-qr-frame canvas");
+  const sample=()=>qrCanvas.evaluate(c=>Array.from(c.getContext("2d").getImageData(0,0,1,1).data));
+  assert.deepEqual(await sample(),[8,14,27,255]);
+  await page.getByRole("button",{name:"Standard QR",exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector(".premium-qr-frame canvas").getContext("2d").getImageData(0,0,1,1).data[0]===255);
+  assert.deepEqual(await sample(),[255,255,255,255]);
+  await page.getByRole("button",{name:"Seasonal QR",exact:true}).click();
+  await page.getByRole("button",{name:/^Temporary II/}).click();
+  assert.equal(await page.locator(".premium-qr-panel").count(),0);
+  await page.getByLabel("Special expedition code").fill("TEST-MASTER");
+  await page.getByRole("button",{name:"Apply",exact:true}).click();
+  await page.getByRole("button",{name:"Claim with Google"}).waitFor();
+  assert.ok(await page.getByRole("button",{name:"Claim with Google"}).isDisabled());
+  assert.equal((await (await page.request.get(url+"api/pebble")).json()).expiresAt,beforePremium.expiresAt);
+  await page.getByRole("button",{name:/^Free/}).click();
+  await page.getByRole("button",{name:"Continue free Learning"}).click();
+  await page.getByRole("button",{name:"Classic atlas practice"}).click();
   await page.getByRole("button",{name:"Generate AI quiz"}).click();
   await page.getByRole("button",{name:"A Plate collision"}).click();
   await page.getByText("Correct!",{exact:true}).waitFor();
@@ -83,8 +111,8 @@ try {
   }
   console.log(mode.name,"learning finished, timer",await page.locator(".pebble-trial-time").textContent().catch(()=>"expired"));
   await page.getByRole("button",{name:"Close Pebble panel"}).click();
-  await openNav("Tour");await page.getByText("Guided tours are coming.").waitFor();
-  await page.getByRole("button",{name:"Close Pebble panel"}).click();
+  await openNav("Tour");await page.getByRole("heading",{name:"Explore Premium."}).waitFor();
+  await page.getByRole("button",{name:"Close premium"}).click();
   // User closes and reopens website in SAME browser context.
   await page.close();
   const reopen=await ctx.newPage();reopen.on("pageerror",e=>errors.push(e.message));
@@ -97,7 +125,7 @@ try {
   assert.equal(persisted,trial.expiresAt);
   const learningButton=reopen.getByRole("button",{name:"Learning",exact:true});
   if(!await learningButton.isVisible())await reopen.getByRole("button",{name:"Navigation menu"}).click();
-  await learningButton.click();await reopen.locator(".learning-progress").waitFor();
+  await learningButton.click();await reopen.getByRole("button",{name:/^Free/}).click();await reopen.getByRole("button",{name:"Continue free Learning"}).click();await reopen.getByRole("button",{name:"Classic atlas practice"}).click();await reopen.locator(".learning-progress").waitFor();
   assert.ok((await reopen.locator(".learning-progress").innerText()).includes("1 / 1"));
   await reopen.getByRole("button",{name:"Close Pebble panel"}).click();
   await reopen.reload();await reopen.locator(".pebble-launch").waitFor();
@@ -106,6 +134,10 @@ try {
   await reopen.reload();await reopen.getByRole("heading",{name:"Your trial has ended."}).waitFor();
   await reopen.locator(".loader").waitFor({state:"detached"});
   assert.equal(await reopen.locator(".beacon").count(),0);
+  await reopen.getByRole("button",{name:"Explore Premium"}).click();
+  await reopen.getByRole("button",{name:/^Free/}).click();
+  assert.ok(await reopen.getByRole("button",{name:"Continue free",exact:true}).isDisabled());
+  await reopen.getByRole("button",{name:"Close premium"}).click();
   const codeInput=reopen.getByLabel("Access code");
   // Some headless Chromium builds suppress synthesized typing in password fields.
   // Set the fixture value via the native input setter, then exercise the actual form.
@@ -142,7 +174,45 @@ try {
   await reopen.getByLabel("Unlimited access").waitFor();
   assert.equal((await (await reopen.request.get(url+"api/pebble")).json()).unlimited,true);
   assert.deepEqual(errors,[]);
-  console.log(mode.name,"PASS");
+  console.log(mode.name,"guest PASS");
   await ctx.close();
+  const memberContext=await browser.newContext(mode);const memberPage=await memberContext.newPage();
+  await memberPage.request.post(url+"__test/member");
+  await memberPage.goto(url+"#home");await memberPage.locator(".pebble-launch").waitFor();
+  assert.equal(await memberPage.locator("nav .premium-crown").count(),0);
+  assert.match(await memberPage.locator(".pebble-trial-time").innerText(),/∞/);
+  const openMemberNav=async label=>{
+    const button=memberPage.getByRole("button",{name:label,exact:true});
+    if(!await button.isVisible())await memberPage.getByRole("button",{name:"Navigation menu"}).click();
+    await button.click();
+  };
+  await openMemberNav("Learning");await memberPage.locator(".summit-dashboard").waitFor();
+  assert.equal(await memberPage.locator(".premium-gateway").count(),0);
+  assert.match(await memberPage.locator(".summit-metrics").innerText(),/80%/);
+  await memberPage.getByRole("button",{name:"Manage membership"}).click();
+  await memberPage.getByRole("heading",{name:"Your Membership."}).waitFor();
+  assert.equal(await memberPage.locator(".premium-plans").count(),0);
+  await memberPage.getByRole("button",{name:"Close premium"}).click();
+  await openMemberNav("Tour");
+  const tour=memberPage.frameLocator("iframe.summits-tour-frame");
+  await tour.getByRole("heading",{name:"Beyond the horizon."}).waitFor();
+  await tour.getByRole("button",{name:"Begin expedition"}).click();
+  await tour.getByRole("heading",{name:"Foothills."}).waitFor();
+  for(let stop=0;stop<3;stop++)await tour.getByRole("button",{name:"Next stop"}).click();
+  await tour.getByRole("button",{name:"Finish expedition"}).click();
+  await tour.getByRole("heading",{name:"Summit reached."}).waitFor();
+  await tour.getByRole("button",{name:"Return to atlas"}).click();
+  await tour.getByRole("button",{name:/Expedition log/}).click();
+  await tour.getByText("✓ Complete",{exact:true}).waitFor();
+  await tour.getByRole("button",{name:"Close expedition log"}).click();
+  assert.equal(await memberPage.locator(".premium-gateway").count(),0);
+  await memberPage.getByRole("button",{name:"Close Pebble panel"}).click();
+  await memberPage.request.post(url+"__test/advance?ms=60001");await memberPage.reload();
+  await memberPage.locator("nav .premium-crown").first().waitFor({state:"attached"});
+  assert.equal(await memberPage.locator("nav .premium-crown").count(),2);
+  await memberContext.close();
+  console.log(mode.name,"member PASS");
  }
 }finally{await browser?.close();server.kill()}
+
+
