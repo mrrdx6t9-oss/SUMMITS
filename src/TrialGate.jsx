@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from "react";
+import { AboutContact } from "./AboutContact";
 import { PremiumGateway } from "./PremiumGateway";
 
 export async function pebbleRequest(payload) {
@@ -122,7 +123,7 @@ export function TrialGate({children}) {
       {error&&<p role="alert" className="pebble-error">{error}</p>}
       {!access&&error&&<button className="trial-retry" onClick={refresh}>Try again</button>}
       <button type="button" className="trial-premium-button" onClick={()=>setPremiumIntent({mode:"access",season:"winter"})}>Explore Premium</button>
-      <a href="/downloads.html" className="trial-download-link">Free FOUR SEASONS downloads ↗</a><small>Interactive mountain atlas · Ritam Bag</small>
+      <a href="/downloads.html" className="trial-download-link">Free FOUR SEASONS downloads ↗</a><AboutContact feedbackOnly/><small>Interactive mountain atlas · Ritam Bag</small>
     </div>
   </main>}
     {premiumIntent&&<PremiumGateway intent={premiumIntent} access={access} remaining={remaining} onClose={()=>setPremiumIntent(null)} onMembershipChange={refresh} onLearning={async()=>{await refresh();setPremiumIntent(null);setFreeLearningRequest(n=>n+1)}} onFree={mode=>{if(!activeAccess)return;setPremiumIntent(null);if(mode==="learning")setFreeLearningRequest(n=>n+1);}}/>}
