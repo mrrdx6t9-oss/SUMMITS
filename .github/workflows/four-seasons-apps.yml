@@ -1,0 +1,79 @@
+name: Four Seasons preview apps
+on:
+  push:
+    branches: [feat/premium-gateway]
+    paths:
+      - 'apps/**'
+      - 'public/app-icons/**'
+      - '.github/workflows/four-seasons-apps.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Retrieve previously verified original photographs
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: Four-Seasons-Android-preview
+          run-id: 50646547554
+          github-token: ${{ github.token }}
+          path: previous-android
+      - name: Build and verify debug APK
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          python3 apps/prepare_offline_pack.py --platform android --originals --reuse-apk previous-android/Four-Seasons-preview.apk
+          gradle -p apps/android assembleDebug --no-daemon
+          mkdir -p out/android
+          cp apps/android/app/build/outputs/apk/debug/app-debug.apk out/android/Four-Seasons-preview.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs out/android/Four-Seasons-preview.apk
+          test "$(stat -c%s out/android/Four-Seasons-preview.apk)" -lt 100000000
+          stat -c "APK bytes: %s" out/android/Four-Seasons-preview.apk
+          unzip -l out/android/Four-Seasons-preview.apk | grep "assets/academy/index.html"
+          sha256sum out/android/Four-Seasons-preview.apk > out/android/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Four-Seasons-Android-preview
+          path: out/android
+          if-no-files-found: error
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish and verify portable EXE
+        shell: pwsh
+        run: |
+          python apps/prepare_offline_pack.py --platform windows --originals
+          dotnet publish apps/windows/FourSeasons.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out/windows
+          if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+          $app = Get-Item out/windows/Four-Seasons-preview.exe
+          Write-Host "EXE bytes: $($app.Length)"
+          if ($app.Length -ge 250000000) {throw "EXE exceeds size budget"}
+          $magic = [System.IO.File]::OpenRead($app.FullName)
+          try { if ($magic.ReadByte() -ne 0x4d -or $magic.ReadByte() -ne 0x5a) {throw "Not a Windows PE executable"} } finally {$magic.Dispose()}
+          (Get-FileHash $app.FullName -Algorithm SHA256).Hash + "  Four-Seasons-preview.exe" | Set-Content out/windows/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Four-Seasons-Windows-preview
+          path: |
+            out/windows/Four-Seasons-preview.exe
+            out/windows/SHA256SUMS.txt
+          if-no-files-found: error

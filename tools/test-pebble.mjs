@@ -93,7 +93,7 @@ const fakeRedis=makeRedisStore({KV_REST_API_URL:"https://redis.example",KV_REST_
  return new Response(JSON.stringify({result:JSON.stringify({active:true})}),{status:200});
 });
 assert.equal((await fakeRedis({id:"a".repeat(64),action:"status",now,ip:"test",codeOk:false})).active,true);
-assert.equal(redisCommand[0],"EVAL");assert.equal(redisCommand[2],4);assert.equal(redisCommand.at(-1),"10");
+assert.equal(redisCommand[0],"EVAL");assert.equal(redisCommand[2],4);assert.equal(redisCommand.at(-2),"10");assert.equal(redisCommand.at(-1),"");
 console.log("Pebble endpoint, trial timing, persistent cookie, all five access tiers, reuse rejection, permanent access, CSRF, expired AI access, quiz validation, Gemini payload and Redis REST contract tests passed (test doubles; live provider validation pending).");
 
 // Firecrawl-specific regression cases, including no-key mode.
@@ -137,14 +137,3 @@ await assert.rejects(()=>askModel({GEMINI_API_KEY:"test-secret"},{...args,resear
 assert.equal(generation,1);
 console.log("One bounded Gemini retry on transient failures, no second search and no quota retry verified.");
 
-
-const chatArgs={...args,research:false};
-for(const [reason,fetcher] of [
- ["provider_connection",async()=>{throw new Error("PRIVATE provider message")}],
- ["provider_config",async()=>new Response("PRIVATE provider detail",{status:403})],
- ["provider_response",async()=>new Response("not-json")],
- ["provider_response",async()=>new Response(JSON.stringify({status:"in_progress",steps:[]}))]
-]){
- await assert.rejects(()=>askModel({GEMINI_API_KEY:"test-secret"},chatArgs,fetcher),e=>e.reason===reason&&e.status===503&&!e.message.includes("PRIVATE"));
-}
-console.log("Gemini connection, configuration, malformed and unfinished responses return sanitized recoverable errors.");

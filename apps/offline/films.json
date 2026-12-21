@@ -1,0 +1,41 @@
+[
+  {
+    "id": "snowpack",
+    "title": "When mountain glaciers retreat",
+    "description": "Observe the visual relationship between glacier retreat and flooding in a mountain valley. Compare with the glacier and watershed lessons.",
+    "credit": "NASA Scientific Visualization Studio · Bailee DesRocher / Kathryn Mersmann",
+    "source": "https://science.nasa.gov/svs/freshwater-animations/",
+    "license": "NASA SVS public-domain visualization (audio removed)",
+    "terms": "https://science.nasa.gov/svs/svs-faq/",
+    "url": "https://assets.science.nasa.gov/content/dam/science/cds/svs/a020000/a020200/a020298/E_Freshwater_0219_Snowpack_Animation.mp4",
+    "lesson": "glaciers",
+    "thumb": "art/glacier.webp",
+    "silent": true
+  },
+  {
+    "id": "deformation",
+    "title": "Reading a volcano's signals",
+    "description": "Learn how monitoring surface deformation helps scientists infer the movement of magma. Notice the use of GPS and tilt measurements.",
+    "credit": "USGS Cascades Volcano Observatory",
+    "source": "https://www.usgs.gov/media/videos/volcano-monitoring-animations-1-volcano-deformation",
+    "license": "Public domain (USGS source page)",
+    "terms": "https://www.usgs.gov/media/videos/volcano-monitoring-animations-1-volcano-deformation",
+    "url": "https://usgs-ocapsv2-public-input-media.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/v-deformation-1.mp4",
+    "lesson": "volcanic",
+    "thumb": "world/ojos.webp",
+    "silent": false
+  },
+  {
+    "id": "retreat",
+    "title": "The changing glacier",
+    "description": "Study an animation of glacier retreat and think about evidence that scientists use to compare change through time.",
+    "credit": "NASA Scientific Visualization Studio · Bailee DesRocher / Kathryn Mersmann",
+    "source": "https://science.nasa.gov/svs/freshwater-animations/",
+    "license": "NASA SVS public-domain visualization (audio removed)",
+    "terms": "https://science.nasa.gov/svs/svs-faq/",
+    "url": "https://assets.science.nasa.gov/content/dam/science/cds/svs/a020000/a020200/a020298/E_Freshwater_0219_Glaciers_Animation.mp4",
+    "lesson": "glaciers",
+    "thumb": "world/stanley.webp",
+    "silent": true
+  }
+]

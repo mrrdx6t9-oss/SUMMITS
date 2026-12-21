@@ -9,6 +9,7 @@ import "@fontsource/jetbrains-mono/latin-400.css";
 import "./styles.css";
 import "./seasons.css";
 import "./pebble.css";
+import "./downloads.css";
 import { TrialGate } from "./TrialGate";
 import { Pebble, Crown } from "./Pebble";
 import { seasons, SeasonDial, Year, PhotoCredits } from "./Seasons";
@@ -38,7 +39,7 @@ function useQuery(q) {
   }, [q]);
   return value;
 }
-function Header({ page, sound, setSound, go, day, toggleDay, openPremium }) {
+function Header({ page, sound, setSound, go, day, toggleDay, openPremium, premium }) {
   const [menu, set] = useState(false);
   useEffect(() => {
     const esc = (e) => {
@@ -74,8 +75,8 @@ function Header({ page, sound, setSound, go, day, toggleDay, openPremium }) {
             {name}
           </a>
         ))}
-        <button className="premium-nav" onClick={()=>{set(false);openPremium("learning")}}><Crown/> Learning</button>
-        <button className="premium-nav" onClick={()=>{set(false);openPremium("tour")}}><Crown/> Tour</button>
+        <button className={premium?"member-nav":"premium-nav"} onClick={()=>{set(false);openPremium("learning")}}>{!premium&&<Crown/>} Learning</button>
+        <button className={premium?"member-nav":"premium-nav"} onClick={()=>{set(false);openPremium("tour")}}>{!premium&&<Crown/>} Tour</button>
       </nav>
       <div className="tools">
         <button
@@ -479,8 +480,10 @@ function Home({ reduced, scrollTo, sound, climate }) {
     </>
   );
 }
-function App({remaining,access,refresh}) {
+function App({remaining,access,refresh,openPremium,freeLearningRequest}) {
   const [pebbleMode,setPebbleMode]=useState(null);
+  const previousFree=useRef(freeLearningRequest);
+  useEffect(()=>{if(previousFree.current!==freeLearningRequest){previousFree.current=freeLearningRequest;setPebbleMode("learning");}},[freeLearningRequest]);
   const [page, setPage] = useState(getPage),
     [sound, setSound] = useState(false);
   useEffect(() => () => { wind(false); }, []);
@@ -500,6 +503,11 @@ function App({remaining,access,refresh}) {
     return () => clearInterval(timer);
   }, [playing, season]);
   const climate = { season, choose, playing, play };
+  const showPremium=mode=>{
+    if(access.member?.active&&(mode==="learning"||mode==="tour")){setPebbleMode(mode);return;}
+    setPebbleMode(null);openPremium({mode,season:seasons[season]});
+  };
+  const openPebble=mode=>{if(mode==="learning"||mode==="tour")showPremium(mode);else setPebbleMode(mode);};
   const next = (page + 1) % 4;
   useLayoutEffect(() => {
     history.scrollRestoration = "manual";
@@ -537,7 +545,7 @@ function App({remaining,access,refresh}) {
           setDay(!day);
         }}
         page={page}
-        openPremium={setPebbleMode}
+        openPremium={showPremium} premium={access.member?.active===true}
         sound={sound}
         setSound={setSound}
         go={(i) => {
@@ -549,9 +557,10 @@ function App({remaining,access,refresh}) {
           <Home climate={climate} {...{ reduced, scrollTo, sound }} />
         ) : (
           <React.Suspense fallback={<div style={{ height: "100vh" }} />}>
-            <Story climate={climate} {...{ page, reduced, scrollTo }} />
+            <Story climate={climate} member={access.member} onPremium={()=>showPremium("access")} {...{ page, reduced, scrollTo }} />
           </React.Suspense>
         )}
+        {page===3&&<section className="section app-invite"><div><small>FOUR SEASONS / LEARNING</small><h2>Take the mountain with you.</h2><p>Continue your expedition on Android or Windows. The app download and offline field journal are free; online learning keeps your existing access plan.</p><a href="/downloads.html">Explore downloads ↗</a></div><img src="/app-icons/icon-512.png" alt="Four Seasons app icon" width="180" height="180" loading="lazy"/></section>}
         <section className="section refs">
           <h2>Sources</h2>
           {sources[page].map(([title, url], i) => (
@@ -568,12 +577,12 @@ function App({remaining,access,refresh}) {
             {pages[next]} <em>→</em>
           </a>
           <div>
-            SUMMITS &nbsp; / &nbsp; RITAM BAG
+            SUMMITS &nbsp; / &nbsp; RITAM
             <button onClick={() => scrollTo(0)}>Back to top ↑</button>
           </div>
         </footer>
       </main>
-      <Pebble {...{page,remaining,access,refresh,season}} mode={pebbleMode} setMode={setPebbleMode}/>
+      <Pebble {...{page,remaining,access,refresh}} mode={pebbleMode} setMode={openPebble} onManageMembership={()=>showPremium("membership")}/>
       {!reduced && !pebbleMode && (
         <>
           <Particles page={page} />

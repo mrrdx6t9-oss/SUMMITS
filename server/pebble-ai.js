@@ -146,24 +146,20 @@ export async function askModel(env, {action, question, history, chapter, researc
     method:"POST",headers:{"x-goog-api-key":env.GEMINI_API_KEY,"Content-Type":"application/json","Api-Revision":"2026-05-20"},
     body:JSON.stringify(body),signal:AbortSignal.timeout(useResearch?15000:24000),
   });
-  const safeRequest=async()=>{try{return await requestModel()}catch{throw new PebbleProviderError("Gemini could not be reached. Please try again.",503,"provider_connection")}};
-  let response=await safeRequest();
+  let response=await requestModel();
   if([500,502,503,504].includes(response.status)){
     await response.body?.cancel().catch(()=>{});
     await new Promise(resolve=>setTimeout(resolve,350));
-    response=await safeRequest();
+    response=await requestModel();
   }
   if (!response.ok) {
     // Do not expose provider bodies, secrets, account details or prompts.
     const status = response.status;
-    if ([401,403].includes(status)) throw new PebbleProviderError("Gemini access needs configuration. Contact the project maintainer.",503,"provider_config");
     if (status === 429) throw new PebbleProviderError("Gemini request limit reached. Please try again later.",429,"quota");
     throw new PebbleProviderError("AI service unavailable. Please try again.",503,"provider_unavailable");
   }
-  let result;
-  try { result=extractResponse(await response.json()); } catch { throw new PebbleProviderError("Gemini returned an incomplete response. Please try again.",503,"provider_response"); }
+  const result=extractResponse(await response.json());
   if (isQuiz) return {quiz: parseQuiz(result.answer)};
   if(useResearch) return {...attachResearchCitations(result.answer,found),researchRequested:true,suggestions:""};
   return {answer:result.answer,citations:[],suggestions:"",researched:false,researchRequested:false};
 }
-

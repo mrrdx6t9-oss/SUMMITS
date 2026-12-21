@@ -962,10 +962,9 @@ sup {
   background: #22d3ee;
 }
 @media (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .page main,
-  .page header,
-  .page a,
-  .page button {
+  /* Hide the system cursor only while the animated pointer is mounted.
+     Learning and Pebble unmount it; dialogs must retain their native cursor. */
+  .page:has(> .pointer) :is(main, header, a, button):not(dialog *) {
     cursor: none;
   }
   dialog,

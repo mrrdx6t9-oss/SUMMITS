@@ -44,10 +44,13 @@ local durations = {five=300000,ten=600000,twenty=1200000,thirty=1800000}
 local maxRequests = tonumber(ARGV[5])
 local maxDaily = tonumber(ARGV[6])
 local maxResearch = tonumber(ARGV[7])
+local member = ARGV[8] and ARGV[8] ~= ""
 local raw = redis.call("GET", KEYS[1])
 local s
 if raw then
   s = cjson.decode(raw)
+elseif member then
+  s = {expiresAt=0,extended=true,requests=0,attempts=0,attemptWindow=now,requestDay=math.floor(now/86400000)}
 elseif action == "status" then
   local n = redis.call("INCR", KEYS[2])
   if n == 1 then redis.call("EXPIRE", KEYS[2], 3600) end
@@ -62,18 +65,24 @@ if not s.redeemed then
   s.redeemed = {}
   if s.extended then s.redeemed.five = true end
 end
+if member then
+  s.unlimited=ARGV[8]=="forever"
+  s.expiresAt=s.unlimited and 0 or tonumber(ARGV[8])
+  s.extended=true
+end
 local function active() return s.unlimited == true or now < s.expiresAt end
 local function save()
   if s.unlimited == true then redis.call("SET", KEYS[1], cjson.encode(s))
   else redis.call("SET", KEYS[1], cjson.encode(s), "EX", ttl) end
 end
 local day = math.floor(now/86400000)
-if s.unlimited == true and s.requestDay ~= day then
+if (s.unlimited == true or member) and s.requestDay ~= day then
   s.requests=0; s.requestDay=day; save()
 end
 local function result()
   return {expiresAt=s.expiresAt,serverNow=now,extended=s.extended,active=active(),unlimited=s.unlimited==true,requestsRemaining=math.max(0,maxRequests-s.requests)}
 end
+if member and action == "status" then save() end
 if action == "unlock" then
   if active() then return cjson.encode({error="Your access is still active.",status=409}) end
   if now-s.attemptWindow >= 60000 then s.attemptWindow=now; s.attempts=0 end
@@ -110,7 +119,7 @@ export function makeRedisStore(env, fetcher = fetch) {
   if (!url || !token) return null;
   const endpoint = new URL(url);
   if (endpoint.protocol !== "https:") throw new Error("Redis endpoint must use HTTPS.");
-  return async ({ id, action, now, ip, grant }) => {
+  return async ({ id, action, now, ip, grant, memberUntil }) => {
     const ipKey = createHash("sha256").update(ip || "unknown").digest("hex");
     const ns = "summits:pebble:v1:";
     const day = new Date(now).toISOString().slice(0, 10);
@@ -119,7 +128,7 @@ export function makeRedisStore(env, fetcher = fetch) {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify(["EVAL", redisTransition, 4, ns + id, ns + "new:" + ipKey + ":" + hourly, ns + "ai:" + day, ns + "research:" + day,
-        action, String(now), String(RETENTION), grant || "", "12", String(Math.max(1, Math.min(500, Number(env.PEBBLE_DAILY_LIMIT) || 60))), String(Math.max(1,Math.min(10,Number(env.PEBBLE_RESEARCH_DAILY_LIMIT)||10)))]),
+        action, String(now), String(RETENTION), grant || "", "12", String(Math.max(1, Math.min(500, Number(env.PEBBLE_DAILY_LIMIT) || 60))), String(Math.max(1,Math.min(10,Number(env.PEBBLE_RESEARCH_DAILY_LIMIT)||10))), memberUntil || ""]),
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) throw new Error("Session storage unavailable.");
@@ -131,3 +140,4 @@ export function makeRedisStore(env, fetcher = fetch) {
 
 export function newSessionId() { return randomBytes(32).toString("hex"); }
 export function validId(id) { return SESSION_ID.test(id || ""); }
+
