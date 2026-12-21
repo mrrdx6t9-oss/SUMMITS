@@ -1307,3 +1307,90 @@ sup {
 .profile img[alt="K2"] {
   object-position: center top;
 }
+
+
+/* Summit rails — native, keyboard-accessible scrollbars, styled like a
+   slim compass instrument. A season-aware palette also reaches the root
+   viewport, because its scrolling element is outside .page. */
+:root {
+  --summit-scroll-top: #ffe4ae;
+  --summit-scroll-thumb: #d0aa66;
+  --summit-scroll-end: #897b55;
+  --summit-scroll-rail: #b7c6d12b;
+}
+:root:has(.page[data-season="spring"]), [data-season="spring"] {
+  --summit-scroll-top: #ffe1eb;
+  --summit-scroll-thumb: #d797b5;
+  --summit-scroll-end: #986280;
+}
+:root:has(.page[data-season="summer"]), [data-season="summer"] {
+  --summit-scroll-top: #fff0bd;
+  --summit-scroll-thumb: #dfbe69;
+  --summit-scroll-end: #97743c;
+}
+:root:has(.page[data-season="autumn"]), [data-season="autumn"] {
+  --summit-scroll-top: #ffdbab;
+  --summit-scroll-thumb: #ed9959;
+  --summit-scroll-end: #a55c34;
+}
+:root:has(.page[data-season="winter"]), [data-season="winter"] {
+  --summit-scroll-top: #e0f5ff;
+  --summit-scroll-thumb: #88c1e0;
+  --summit-scroll-end: #4d829e;
+}
+:root:has(.page.day) { --summit-scroll-rail: #39536544; }
+dialog { --summit-scroll-rail: #d6e7f02b; }
+
+/* Firefox and browsers using the standard scrollbar styling API. Retain
+   a usable native thumb, rather than masking or reimplementing scrolling. */
+@media (forced-colors: none) {
+  :root, :root :is(body, .page, .page *, dialog, dialog *, .trial-lock, .trial-lock *) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--summit-scroll-thumb) transparent;
+  }
+
+  /* Chromium / WebKit desktop: a rounded seasonal gradient capsule with a
+     fine rail and no opaque track. The standard properties must be auto
+     here so Chromium does not override the designed scrollbar pseudo-elements. */
+  @supports selector(::-webkit-scrollbar) {
+    @media (hover: hover) and (pointer: fine) {
+      :root, :root :is(body, .page, .page *, dialog, dialog *, .trial-lock, .trial-lock *) {
+        scrollbar-width: auto;
+        scrollbar-color: auto;
+      }
+      :root::-webkit-scrollbar, :root *::-webkit-scrollbar {
+        width: 11px;
+        height: 11px;
+      }
+      :root::-webkit-scrollbar-track, :root *::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      :root::-webkit-scrollbar-track:vertical, :root *::-webkit-scrollbar-track:vertical {
+        background: linear-gradient(var(--summit-scroll-rail), var(--summit-scroll-rail)) center / 1px 100% no-repeat;
+      }
+      :root::-webkit-scrollbar-track:horizontal, :root *::-webkit-scrollbar-track:horizontal {
+        background: linear-gradient(var(--summit-scroll-rail), var(--summit-scroll-rail)) center / 100% 1px no-repeat;
+      }
+      :root::-webkit-scrollbar-thumb, :root *::-webkit-scrollbar-thumb {
+        min-height: 38px;
+        min-width: 38px;
+        border: 2px solid transparent;
+        border-radius: 99px;
+        background: linear-gradient(180deg, var(--summit-scroll-top), var(--summit-scroll-thumb) 47%, var(--summit-scroll-end)) padding-box;
+      }
+      :root::-webkit-scrollbar-thumb:horizontal, :root *::-webkit-scrollbar-thumb:horizontal {
+        background: linear-gradient(90deg, var(--summit-scroll-top), var(--summit-scroll-thumb) 47%, var(--summit-scroll-end)) padding-box;
+      }
+      :root::-webkit-scrollbar-thumb:hover, :root *::-webkit-scrollbar-thumb:hover {
+        border-width: 1px;
+      }
+      :root::-webkit-scrollbar-thumb:active, :root *::-webkit-scrollbar-thumb:active {
+        background: var(--summit-scroll-top) padding-box;
+        border-width: 1px;
+      }
+      :root::-webkit-scrollbar-corner, :root *::-webkit-scrollbar-corner {
+        background: transparent;
+      }
+    }
+  }
+}
