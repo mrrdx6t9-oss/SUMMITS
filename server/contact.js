@@ -68,18 +68,24 @@ export async function sendContactMail(env,entry,member,fetcher=fetch){
 // follow only that exact HTTPS host, using GET without forwarding the secret.
 export async function sendFeedbackToSheet(env,entry,fetcher=fetch){
  const url=env.SUMMITS_FEEDBACK_URL,secret=env.SUMMITS_FEEDBACK_SECRET;
- if(entry.kind!=="feedback"||typeof url!=="string"||!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)||typeof secret!=="string"||!secret.trim())return "not-configured";
+ // Only log fixed diagnostic labels and HTTP status codes; never log the URL,
+ // secret, response body, visitor message or request headers.
+ const unavailable=(reason,status)=>{console.warn("[SUMMITS feedback]",reason, ...(Number.isInteger(status)?[status]:[]));return "failed"};
+ if(entry.kind!=="feedback")return "not-configured";
+ if(typeof url!=="string"||!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)){unavailable("endpoint missing or invalid");return "not-configured"}
+ if(typeof secret!=="string"||!secret.trim()){unavailable("secret missing");return "not-configured"}
  try{
   const signal=AbortSignal.timeout(18000);
   let response=await fetcher(url,{method:"POST",redirect:"manual",headers:{"Content-Type":"application/json"},body:JSON.stringify({secret,topic:entry.topic,rating:entry.rating,message:entry.message}),signal});
   if([301,302,303].includes(response.status)){
-   const location=response.headers.get("location");if(!location)return "failed";
+   const location=response.headers.get("location");if(!location)return unavailable("redirect without location",response.status);
    const next=new URL(location);
-   if(next.protocol!=="https:"||next.hostname!=="script.googleusercontent.com"||next.port||next.username||next.password)return "failed";
+   if(next.protocol!=="https:"||next.hostname!=="script.googleusercontent.com"||next.port||next.username||next.password)return unavailable("unexpected redirect destination",response.status);
    response=await fetcher(next.href,{method:"GET",redirect:"error",signal});
   }
-  if(!response.ok||!response.headers.get("content-type")?.includes("application/json"))return "failed";
-  const result=await response.json();
-  return result?.ok===true?"submitted":"failed";
- }catch{return "failed"}
+  if(!response.ok)return unavailable("upstream HTTP failure",response.status);
+  if(!response.headers.get("content-type")?.includes("application/json"))return unavailable("upstream did not return JSON",response.status);
+  let result;try{result=await response.json()}catch{return unavailable("upstream invalid JSON",response.status)}
+  return result?.ok===true?"submitted":unavailable("upstream did not confirm write",response.status);
+ }catch(error){return unavailable(error?.name==="TimeoutError"||error?.name==="AbortError"?"upstream timeout":"upstream request failed")}
 }
