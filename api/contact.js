@@ -1,5 +1,5 @@
 import {getMember,makeMemberStore,makeMemberRedis} from "../server/members.js";
-import {contactInput,makeContactLimiter,sendContactMail} from "../server/contact.js";
+import {contactInput,makeContactLimiter,sendContactMail,sendFeedbackToSheet} from "../server/contact.js";
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
 const maxBytes=8192;
 async function boundedBody(request){
@@ -8,7 +8,7 @@ async function boundedBody(request){
  const decoder=new TextDecoder("utf-8",{fatal:true});let size=0,raw="";
  try{for(;;){const {done,value}=await reader.read();if(done)return raw+decoder.decode();size+=value.byteLength;if(size>maxBytes){await reader.cancel();return null}raw+=decoder.decode(value,{stream:true})}}finally{reader.releaseLock()}
 }
-export function createContactHandler({env=process.env,store,limiter,fetcher=fetch,mailer=sendContactMail}={}){
+export function createContactHandler({env=process.env,store,limiter,fetcher=fetch,mailer=sendContactMail,sheetWriter=sendFeedbackToSheet}={}){
  return async request=>{
   try{
    if(request.method!=="POST")return json({error:"Method not allowed."},405);
@@ -27,7 +27,7 @@ export function createContactHandler({env=process.env,store,limiter,fetcher=fetc
    const limit=limiter||makeContactLimiter(env,redis);
    if(!limit)return json({error:"Contact service is temporarily unavailable."},503);
    if(!await limit(request,entry.kind,member))return json({error:"Message limit reached. Please try again later."},429);
-   const result=await mailer(env,entry,member,fetcher);
+   const result=entry.kind==="feedback"?await sheetWriter(env,entry,fetcher):await mailer(env,entry,member,fetcher);
    if(result!=="submitted")return json({error:"Could not confirm submission. Please try again later."},503);
    return json({status:"submitted"});
   }catch{return json({error:"Contact service is temporarily unavailable."},503)}

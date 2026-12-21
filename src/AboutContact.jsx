@@ -24,7 +24,7 @@ function ContactForm({kind,member}){
   {question?<><label>Subject<input name="subject" minLength={3} maxLength={80} required placeholder="What would you like to ask?"/></label><p className="contact-hint">Reply address: <strong>{member.email}</strong></p></>:<div className="contact-fields"><label>Category<select name="topic">{topics.map(t=><option key={t}>{t}</option>)}</select></label><label>Rating (optional)<select name="rating" defaultValue="0"><option value="0">Not rated</option>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n} / 5</option>)}</select></label></div>}
   <label>{question?"Your question":"Your feedback"}<textarea name="message" minLength={10} maxLength={1500} rows={5} required placeholder={question?"Ask about SUMMITS, learning or expeditions…":"Tell us what worked or what could be better…"}/></label>
   <div className="contact-trap" aria-hidden="true"><label>Leave this blank<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
-  <small>Do not include passwords, payment details or other sensitive information. {question?"Your verified email and message will be sent to the SUMMITS team.":"No sign-in or email address is needed."}</small>
+  <small>Do not include passwords, payment details or other sensitive information. {question?"Your verified email and message will be sent to the SUMMITS team.":"Saved anonymously to the SUMMITS feedback registry; no sign-in or email needed."}</small>
   <button type="submit" className="contact-submit" disabled={busy}>{busy?"Submitting…":question?"Send question ↗":"Submit feedback ↗"}</button>
   {status&&<p role={status.error?"alert":"status"} className={status.error?"contact-status contact-error":"contact-status"}>{status.text}</p>}
  </form>

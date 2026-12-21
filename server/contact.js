@@ -47,6 +47,7 @@ export function buildContactMail({sender,recipient,entry,member}){
  return Buffer.from([...headers,"MIME-Version: 1.0","Content-Type: text/plain; charset=UTF-8","Content-Transfer-Encoding: base64","",body,""].join("\r\n"),"utf8").toString("base64url");
 }
 export async function sendContactMail(env,entry,member,fetcher=fetch){
+ if(entry.kind!=="question")return "failed";
  const {SUMMITS_GMAIL_CLIENT_ID:clientId,SUMMITS_GMAIL_CLIENT_SECRET:clientSecret,SUMMITS_GMAIL_REFRESH_TOKEN:refreshToken,SUMMITS_GMAIL_SENDER:sender}=env;
  const recipient=env.SUMMITS_CONTACT_RECIPIENT||sender;
  if(!clientId||!clientSecret||!refreshToken||!validAddress(sender)||!validAddress(recipient))return "not-configured";
@@ -60,4 +61,25 @@ export async function sendContactMail(env,entry,member,fetcher=fetch){
   if(!response.ok){console.warn("[SUMMITS contact] send",response.status);return "failed"}
   const result=await response.json();return typeof result.id==="string"&&result.id?"submitted":"failed";
  }catch{console.warn("[SUMMITS contact] request failed");return "failed"}
+}
+
+// The sheet deployment is private-by-secret, and receives only anonymous feedback.
+// Google Content Service may redirect the result to a Google-owned one-time URL;
+// follow only that exact HTTPS host, using GET without forwarding the secret.
+export async function sendFeedbackToSheet(env,entry,fetcher=fetch){
+ const url=env.SUMMITS_FEEDBACK_URL,secret=env.SUMMITS_FEEDBACK_SECRET;
+ if(entry.kind!=="feedback"||typeof url!=="string"||!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)||typeof secret!=="string"||!secret.trim())return "not-configured";
+ try{
+  const signal=AbortSignal.timeout(18000);
+  let response=await fetcher(url,{method:"POST",redirect:"manual",headers:{"Content-Type":"application/json"},body:JSON.stringify({secret,topic:entry.topic,rating:entry.rating,message:entry.message}),signal});
+  if([301,302,303].includes(response.status)){
+   const location=response.headers.get("location");if(!location)return "failed";
+   const next=new URL(location);
+   if(next.protocol!=="https:"||next.hostname!=="script.googleusercontent.com"||next.port||next.username||next.password)return "failed";
+   response=await fetcher(next.href,{method:"GET",redirect:"error",signal});
+  }
+  if(!response.ok||!response.headers.get("content-type")?.includes("application/json"))return "failed";
+  const result=await response.json();
+  return result?.ok===true?"submitted":"failed";
+ }catch{return "failed"}
 }
