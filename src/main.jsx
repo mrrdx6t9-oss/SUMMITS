@@ -10,6 +10,7 @@ import "./styles.css";
 import "./seasons.css";
 import "./pebble.css";
 import "./downloads.css";
+import { AtlasMap } from "./AtlasMap";
 import { TrialGate } from "./TrialGate";
 import { Pebble, Crown } from "./Pebble";
 import { seasons, SeasonDial, Year, PhotoCredits } from "./Seasons";
@@ -139,12 +140,13 @@ function Header({ page, sound, setSound, go, day, toggleDay, openPremium, premiu
     </header>
   );
 }
-function Compass() {
+function Compass({onOpen,expanded}) {
   return (
+    <button type="button" className="map-launch" onClick={onOpen} aria-label="Open SUMMITS map" aria-haspopup="dialog" aria-expanded={expanded} title="Open navigation map">
     <svg
       className="compass"
       viewBox="-50 -50 100 100"
-      aria-label="North compass"
+      aria-hidden="true" focusable="false"
     >
       <text fill="white" x="0" y="-36" textAnchor="middle" fontSize="12">
         N
@@ -163,6 +165,8 @@ function Compass() {
         <path fill="white" d="M0 26 6-2 0 1-6-2Z" />
       </g>
     </svg>
+    <small aria-hidden="true">MAP</small>
+    </button>
   );
 }
 function Detail({ selected, set }) {
@@ -245,7 +249,7 @@ function Detail({ selected, set }) {
     </dialog>
   );
 }
-function Home({ reduced, scrollTo, sound, climate }) {
+function Home({ reduced, scrollTo, sound, climate, openMap, mapOpen }) {
   const mobile = useQuery("(max-aspect-ratio: 1/1)"),
     coords = mobile ? smallCoordinates : coordinates;
   const [hover, setHover] = useState(null),
@@ -444,7 +448,7 @@ function Home({ reduced, scrollTo, sound, climate }) {
             </svg>{" "}
             Peak index
           </button>
-          <Compass />
+          <Compass onOpen={openMap} expanded={mapOpen} />
         </div>
       </section>
       <Year {...climate} />
@@ -482,6 +486,7 @@ function Home({ reduced, scrollTo, sound, climate }) {
 }
 function App({remaining,access,refresh,openPremium,freeLearningRequest}) {
   const [pebbleMode,setPebbleMode]=useState(null);
+  const [mapOpen,setMapOpen]=useState(false);
   const previousFree=useRef(freeLearningRequest);
   useEffect(()=>{if(previousFree.current!==freeLearningRequest){previousFree.current=freeLearningRequest;setPebbleMode("learning");}},[freeLearningRequest]);
   const [page, setPage] = useState(getPage),
@@ -508,6 +513,12 @@ function App({remaining,access,refresh,openPremium,freeLearningRequest}) {
     setPebbleMode(null);openPremium({mode,season:seasons[season]});
   };
   const openPebble=mode=>{if(mode==="learning"||mode==="tour")showPremium(mode);else setPebbleMode(mode);};
+  const goFromMap=name=>{
+    const index=pages.indexOf(name);
+    if(index<0)return;
+    if(index===page)scrollTo(0);
+    else location.hash=name.toLowerCase();
+  };
   const next = (page + 1) % 4;
   useLayoutEffect(() => {
     history.scrollRestoration = "manual";
@@ -554,7 +565,7 @@ function App({remaining,access,refresh,openPremium,freeLearningRequest}) {
       />
       <main id="content" tabIndex="-1" key={page}>
         {page === 0 ? (
-          <Home climate={climate} {...{ reduced, scrollTo, sound }} />
+          <Home climate={climate} openMap={()=>setMapOpen(true)} mapOpen={mapOpen} {...{ reduced, scrollTo, sound }} />
         ) : (
           <React.Suspense fallback={<div style={{ height: "100vh" }} />}>
             <Story climate={climate} member={access.member} onPremium={()=>showPremium("access")} {...{ page, reduced, scrollTo }} />
@@ -582,6 +593,7 @@ function App({remaining,access,refresh,openPremium,freeLearningRequest}) {
           </div>
         </footer>
       </main>
+      {mapOpen&&<AtlasMap climate={climate} member={access.member?.active===true} onClose={()=>setMapOpen(false)} onChapter={goFromMap} onPremium={showPremium}/>}
       <Pebble {...{page,remaining,access,refresh}} mode={pebbleMode} setMode={openPebble} onManageMembership={()=>showPremium("membership")}/>
       {!reduced && !pebbleMode && (
         <>
