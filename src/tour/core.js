@@ -26,7 +26,7 @@ export function validTourMessage(event,source){
   return null;
 }
 const safeJSON=value=>JSON.stringify(value).replaceAll("<","\\u003c");
-export function createTourDocument(template,photos,origin,journal,terrainCode="const terrainViewer={open(){},close(){}};"){
+export function createTourDocument(template,photos,origin,journal,terrainCode="const terrainViewer={open(){},close(){}};",gamesCode=""){
   const url=new URL(origin);
   if(!["https:","http:"].includes(url.protocol)||url.origin!==origin)throw Error("Invalid tour origin.");
   const selected=Object.fromEntries(TOUR_PEAKS.map(name=>{
@@ -34,5 +34,5 @@ export function createTourDocument(template,photos,origin,journal,terrainCode="c
     // Credits are checked-in, trusted project metadata; no visitor-supplied HTML.
     return [name,{...item,data:new URL(item.src,origin+"/").href}];
   }));
-  return template.replace("__IMAGE_ORIGIN__",origin).replace("__PHOTOS__",()=>safeJSON(selected)).replace("__JOURNAL__",()=>safeJSON(normalizeJournal(journal))).replace("__EMBEDDED_TERRAIN__","null").replace("__TERRAIN_CODE__",()=>terrainCode).replaceAll("__PARENT_ORIGIN__",()=>safeJSON(origin));
+  return template.replace("__IMAGE_ORIGIN__",origin).replace("__PHOTOS__",()=>safeJSON(selected)).replace("__JOURNAL__",()=>safeJSON(normalizeJournal(journal))).replace("__EMBEDDED_TERRAIN__","null").replace("__GAMES_CODE__",()=>gamesCode).replace("__TERRAIN_CODE__",()=>terrainCode).replaceAll("__PARENT_ORIGIN__",()=>safeJSON(origin));
 }

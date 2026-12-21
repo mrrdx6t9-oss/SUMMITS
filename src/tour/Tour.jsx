@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useRef} from "react";
 import template from "./atlas.html?raw";
+import gamesCode from "./games.js?raw";
 import terrainCode from "./terrain.js?raw";
 import photos from "../peakPhotos.json";
 import {createTourDocument,readJournal,recordPeak,tourJournalKey,validTourMessage,terrainSlug} from "./core.js";
@@ -11,7 +12,7 @@ function Atlas({member,onClose}){
   const initial=useMemo(()=>{
     let journal=[];
     try{journal=readJournal(window.localStorage,key)}catch{}
-    return createTourDocument(template,photos,window.location.origin,journal,terrainCode);
+    return createTourDocument(template,photos,window.location.origin,journal,terrainCode,gamesCode);
   },[key]);
   useEffect(()=>{
     let pending=null;
