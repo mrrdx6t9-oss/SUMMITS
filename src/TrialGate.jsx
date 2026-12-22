@@ -81,7 +81,7 @@ export function TrialGate({children}) {
   },[refresh]);
 
   useLayoutEffect(()=>{
-    if(access && !access.active){document.title="SUMMITS — Trial ended";if(!premiumIntent&&!lockRef.current?.contains(document.activeElement))lockRef.current?.focus();}
+    if(access && !access.active){document.title="SUMMITS — Interactive Mountain Atlas by Ritam Bag";if(!premiumIntent&&!lockRef.current?.contains(document.activeElement))lockRef.current?.focus();}
   },[access?.active,premiumIntent]);
 
   const unlock=async(e)=>{
@@ -123,7 +123,8 @@ export function TrialGate({children}) {
       {error&&<p role="alert" className="pebble-error">{error}</p>}
       {!access&&error&&<button className="trial-retry" onClick={refresh}>Try again</button>}
       <button type="button" className="trial-premium-button" onClick={()=>setPremiumIntent({mode:"access",season:"winter"})}>Explore Premium</button>
-      <a href="/downloads.html" className="trial-download-link">Free FOUR SEASONS downloads ↗</a><AboutContact feedbackOnly/><small>Interactive mountain atlas · Ritam Bag</small>
+      <a href="/downloads.html" className="trial-download-link">Free FOUR SEASONS downloads ↗</a>
+      <div className="trial-public-guide"><a href="/discover.html">Read the public mountain guide ↗</a><p>Explore the peaks, mountain formation and biodiversity without signing in.</p></div><AboutContact feedbackOnly/><small>Interactive mountain atlas · Ritam Bag</small>
     </div>
   </main>}
     {premiumIntent&&<PremiumGateway intent={premiumIntent} access={access} remaining={remaining} onClose={()=>setPremiumIntent(null)} onMembershipChange={refresh} onLearning={async()=>{await refresh();setPremiumIntent(null);setFreeLearningRequest(n=>n+1)}} onFree={mode=>{if(!activeAccess)return;setPremiumIntent(null);if(mode==="learning")setFreeLearningRequest(n=>n+1);}}/>}

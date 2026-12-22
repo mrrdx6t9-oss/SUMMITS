@@ -3,13 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>SUMMITS — An interactive mountain atlas</title>
-    <meta
-      name="description"
-      content="Explore ten mountain peaks, watch the Himalaya rise and follow mountain life from alpine meadows into caves. An interactive atlas by Ritam Bag."
-    />
+    <title>SUMMITS — Interactive Mountain Atlas by Ritam Bag</title>
+    <meta name="description" content="Explore ten iconic peaks, mountain formation, biodiversity and seasonal landscapes. Discover an interactive mountain atlas and geography learning experience by Ritam Bag." />
+    <link rel="canonical" href="https://summits-zeta.vercel.app/" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SUMMITS" />
+    <meta property="og:title" content="SUMMITS — Interactive Mountain Atlas by Ritam Bag" />
+    <meta property="og:description" content="Explore ten iconic peaks, mountain formation, biodiversity and seasonal landscapes. Discover an interactive mountain atlas and geography learning experience by Ritam Bag." />
+    <meta property="og:url" content="https://summits-zeta.vercel.app/" />
+    <meta property="og:image" content="https://summits-zeta.vercel.app/art/0-sm.webp" />
+    <meta property="og:image:alt" content="Illustrated mountain ridges from the SUMMITS atlas" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SUMMITS — Interactive Mountain Atlas by Ritam Bag" />
+    <meta name="twitter:description" content="Explore ten iconic peaks, mountain formation, biodiversity and seasonal landscapes. Discover an interactive mountain atlas and geography learning experience by Ritam Bag." />
+    <meta name="twitter:image" content="https://summits-zeta.vercel.app/art/0-sm.webp" />
+    <meta name="twitter:image:alt" content="Illustrated mountain ridges from the SUMMITS atlas" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"SUMMITS","alternateName":"SUMMITS Mountain Atlas","url":"https://summits-zeta.vercel.app/","description":"Explore ten iconic peaks, mountain formation, biodiversity and seasonal landscapes. Discover an interactive mountain atlas and geography learning experience by Ritam Bag.","inLanguage":"en","creator":{"@type":"Person","name":"Ritam Bag"}}</script>
     <meta name="theme-color" content="#0B1220" />
-    <link rel="icon" href="./mark.svg" />
+    <link rel="icon" href="/app-icons/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" sizes="any" />
     <link rel="manifest" href="/app.webmanifest"/>
     <link rel="apple-touch-icon" href="/app-icons/icon-192.png"/>
     <script src="/app-register.js" defer></script>
@@ -45,7 +58,15 @@
     </script>
   </head>
   <body style="margin: 0; background: #0b1220">
-    <div id="root"></div>
+    <div id="root">
+      <main class="initial-intro" style="max-width:44rem;margin:12vh auto;padding:24px;color:#f8fbff;font:17px/1.7 system-ui,sans-serif">
+        <h1 style="font:normal clamp(36px,8vw,66px)/1.04 Georgia,serif">SUMMITS — Interactive Mountain Atlas</h1>
+        <p>Explore ten iconic mountain peaks, their geological origins, alpine biodiversity and changing seasons in an atlas by Ritam Bag.</p>
+        <p>The interactive experience is available with a three-minute guest trial and extended access. Our public mountain guide and free learning downloads are always available.</p>
+        <p><a href="/discover.html" style="color:#ffd19d">Read the public mountain guide</a> · <a href="/downloads.html" style="color:#a9e0ff">Free learning downloads</a></p>
+      </main>
+    </div>
+    <noscript><style>.loader{display:none!important}</style></noscript>
     <div
       class="loader"
       style="
@@ -72,7 +93,7 @@
           const fraction = Math.min(1, Math.max(0, (now - began) / 670));
           intro.firstElementChild.textContent =
             formatter.format(Math.round(8849 * fraction)) + " m";
-          if (fraction < 1 || !document.querySelector("#root main h1"))
+          if (fraction < 1 || !document.querySelector("#root main:not(.initial-intro) h1"))
             requestAnimationFrame(climb);
           else {
             intro.classList.add("done");

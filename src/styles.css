@@ -1394,3 +1394,10 @@ dialog { --summit-scroll-rail: #d6e7f02b; }
     }
   }
 }
+
+/* Public, crawlable guide links remain available after the interactive trial. */
+.atlas-public-guide{font-size:clamp(14px,1.1vw,18px);margin-bottom:24px}
+.atlas-public-guide a,.trial-public-guide a{text-decoration:underline;text-underline-offset:4px;color:var(--accent,#a9e0ff)}
+.trial-public-guide{margin:12px auto;text-align:center}
+.trial-public-guide a{display:inline-block;font-size:14px;line-height:1.6;min-height:24px}
+.trial-public-guide p{font-size:12px;line-height:1.5;margin:5px auto 0;max-width:38ch;color:#b8ceda}

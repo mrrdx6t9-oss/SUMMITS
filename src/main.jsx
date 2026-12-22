@@ -531,7 +531,7 @@ function App({remaining,access,refresh,openPremium,freeLearningRequest}) {
   }, []);
   useLayoutEffect(() => {
     document.title =
-      "SUMMITS — " + (page ? pages[page] : "An interactive mountain atlas");
+      page ? pages[page] + " | SUMMITS — Interactive Mountain Atlas" : "SUMMITS — Interactive Mountain Atlas by Ritam Bag";
     window.scrollTo(0, 0);
   }, [page]);
   return (
@@ -587,6 +587,7 @@ function App({remaining,access,refresh,openPremium,freeLearningRequest}) {
           <a href={"#" + pages[next].toLowerCase()}>
             {pages[next]} <em>→</em>
           </a>
+          <p className="atlas-public-guide"><a href="/discover.html">Read the public mountain guide ↗</a> — mountains, geology, biodiversity and learning resources.</p>
           <div>
             SUMMITS &nbsp; / &nbsp; RITAM
             <button onClick={() => scrollTo(0)}>Back to top ↑</button>
